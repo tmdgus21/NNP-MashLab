@@ -109,6 +109,13 @@ async def conflict_error(request, exc):
 
 @app.exception_handler(OperationalError)
 async def database_error(request, exc):
+    orig = getattr(exc, "orig", None)
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    logging.getLogger(__name__).warning(
+        "database operational error path=%s sqlstate=%s",
+        request.url.path,
+        sqlstate or "unknown",
+    )
     return JSONResponse(status_code=503, content={"detail": "저장소 연결에 실패했습니다. 잠시 후 재시도하세요."})
 
 
