@@ -231,6 +231,15 @@ class JmeterAccountTests(unittest.TestCase):
             provision(10, self.csv, self.registry, False)
         os.environ["DATABASE_URL"] = "sqlite://"
 
+    def test_sqlite_url_ignores_production_db_name(self):
+        os.environ["DATABASE_URL"] = "sqlite://"
+        os.environ["DB_NAME"] = "potato_server_v2"
+        try:
+            provision(10, self.csv, self.registry, False)
+        finally:
+            os.environ.pop("DB_NAME", None)
+        self.assertEqual(10, len(read_csv(self.csv)))
+
     def test_mail_is_not_used(self):
         from unittest.mock import patch
 

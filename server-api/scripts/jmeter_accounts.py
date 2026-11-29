@@ -53,11 +53,19 @@ def is_test_email(email: str) -> bool:
 
 
 def assert_database_allowed(confirm_production: bool) -> None:
+    """Refuse the production database that this process would actually open.
+
+    DATABASE_URL wins, matching database.engine(). A sqlite test URL is allowed
+    even when the surrounding container still has the production DB_NAME set.
+    """
     url = os.environ.get("DATABASE_URL", "")
     name = os.environ.get("DB_NAME", "")
-    if not url and not name:
+    if url.startswith("sqlite"):
+        return
+    target = url or name
+    if not target:
         raise SystemExit("DATABASE_URL is not set.")
-    blocked = any(item == name or item in url for item in BLOCKED_DATABASES)
+    blocked = any(item in target for item in BLOCKED_DATABASES)
     if blocked and not confirm_production:
         raise SystemExit(
             "Refusing a production database. Re-run with --confirm-production only after a separate approval."
