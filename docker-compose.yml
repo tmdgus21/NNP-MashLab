@@ -101,7 +101,7 @@ services:
     restart: unless-stopped
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.47.0 # 호스트 OS 아키텍처에 맞는 버전 사용
+    image: ghcr.io/google/cadvisor:0.55.0 # Docker 29 containerd snapshotter(overlayfs). v0.47.0은 이 드라이버의 컨테이너를 못 읽는다.
     container_name: cadvisor
     volumes:
       - /:/rootfs:ro
