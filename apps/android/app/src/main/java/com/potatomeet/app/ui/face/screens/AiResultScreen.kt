@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.potatomeet.app.ui.face.RecommendationOption
 import com.potatomeet.app.ui.face.components.TopLogoHeader
+import com.potatomeet.app.ui.face.components.WaitStatusCard
 
 @Composable
 fun AiResultScreen(
@@ -45,6 +46,8 @@ fun AiResultScreen(
     onToggleCandidateId: ((String) -> Unit)? = null,
     confirmLabel: String = "이 시간으로 최종 확정하기",
     emptyMessage: String = "아직 조율 후보가 없습니다. 입력이 끝나면 여기에 표시됩니다.",
+    coordinating: Boolean = false,
+    aiComparing: Boolean = false,
     isLoading: Boolean = false,
     onBackClick: () -> Unit,
     onConfirmFinal: (selectedTimeText: String) -> Unit,
@@ -92,6 +95,9 @@ fun AiResultScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             when {
+                coordinating && candidates.isEmpty() -> {
+                    WaitStatusCard("최적의 일정을 찾고 있습니다.")
+                }
                 isLoading && candidates.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
@@ -109,6 +115,10 @@ fun AiResultScreen(
                     )
                 }
                 else -> {
+                    if (aiComparing) {
+                        WaitStatusCard("AI가 추천 후보를 비교하고 있습니다.")
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                     candidates.forEachIndexed { index, option ->
                         val candidateId = option.candidateId.orEmpty()
                         val multiOn = onToggleCandidateId != null && candidateId.isNotBlank()

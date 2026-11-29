@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -124,14 +125,21 @@ fun LoginScreen(
             visualTransformation =
                 if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
-                Text(
-                    text = if (passwordVisible) "숨김" else "표시",
-                    fontSize = 12.sp,
-                    color = Color.Gray,
+                Icon(
+                    painter =
+                        painterResource(
+                            if (passwordVisible) {
+                                R.drawable.ic_visibility_off
+                            } else {
+                                R.drawable.ic_visibility
+                            },
+                        ),
+                    contentDescription = if (passwordVisible) "비밀번호 숨기기" else "비밀번호 표시",
+                    tint = Color.Gray,
                     modifier =
                         Modifier
-                            .clickable(enabled = !isLoading) { passwordVisible = !passwordVisible }
-                            .padding(8.dp),
+                            .size(22.dp)
+                            .clickable(enabled = !isLoading) { passwordVisible = !passwordVisible },
                 )
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),

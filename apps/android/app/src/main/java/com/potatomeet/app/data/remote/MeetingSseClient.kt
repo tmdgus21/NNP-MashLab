@@ -60,6 +60,13 @@ class MeetingSseClient
                 val factory = EventSources.createFactory(okHttpClient)
                 val listener =
                     object : EventSourceListener() {
+                        override fun onOpen(
+                            eventSource: EventSource,
+                            response: Response,
+                        ) {
+                            trySend(MeetingSseEvent(name = "connected", data = "open"))
+                        }
+
                         override fun onEvent(
                             eventSource: EventSource,
                             id: String?,
