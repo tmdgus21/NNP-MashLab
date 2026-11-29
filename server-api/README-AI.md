@@ -66,7 +66,7 @@ python3 server-api/tests/live_rooms.py
 
 ## 공유 클라이언트 (Potato Meet)
 
-`server-api/qwen_client.py`가 llama.cpp 호출·timeout·동시 추론 1개(Lock)를 공용한다. `/ai/parse-condition`과 `schedule/ai_summary.py`(후보 설명, 커밋 후 백그라운드, 실패 시 `ai_summary=NULL`)가 이를 쓴다. 요약은 후보·순위·확정을 바꾸지 않는다.
+`server-api/qwen_client.py`가 llama.cpp 호출·timeout·동시 추론 1개(Lock)를 맡는다. 조건 파싱(`/ai/parse-condition`)은 제거되었다. `schedule/ai_summary.py`만 이 클라이언트로 후보 설명을 만들고, 실패하면 `ai_summary=NULL`이다. 요약은 후보·순위·확정을 바꾸지 않는다.
 
 ## 변경 파일
 

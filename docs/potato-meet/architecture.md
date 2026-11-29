@@ -18,13 +18,13 @@ https://oranganman.site ── Caddy ── server-api:8000 (FastAPI, Docker)
 ## 서버 (`server-api/`)
 ```
 server-api/
-├── main.py                       # 라우터 등록 (컷오버 때 workflow_router → schedule_router 교체)
+├── main.py                       # schedule_router 등록. 역할 배정 라우터는 마운트하지 않음
 ├── user_auth.py                  # /v1/auth register·login(+OTP verify/resend)·me·logout, account_from_authorization()
 ├── mail_otp.py                   # 공통 SMTP OTP 발송 (admin·user 공유, 원문 미로그)
 ├── database.py                   # 재사용: session(), engine
 ├── db_v21/models/schedule.py     # 신규 테이블 (data-model.md)
 ├── migrations_v21/versions/      # 신규 리비전 20261108_0005 ~
-├── schedule/                     # 신규 패키지 (workflow.py·optimizer.py·ai_conditions.py에 의존 금지)
+├── schedule/                     # 일정 조율. Q13 조회·삭제만 workflow.get_meeting/delete_meeting 호출
 │   ├── collection.py             # 입력 기간: 범위·제출 검증·힌트 집계·마감 판정 (순수 함수)
 │   ├── router.py                 # APIRouter(prefix="/v1")
 │   ├── schemas.py                # Pydantic (extra="forbid", camelCase 응답)
@@ -155,5 +155,5 @@ apps/android/
 ## 컷오버 (기존 앱 → Potato Meet)
 1. `schedule` 라우터·테이블·앱을 `develop`에서 완성 (기존 `/v1/meetings` 경로와 겹치므로 main.py 등록은 마지막에)
 2. 한 번의 승인된 변경으로 main.py에서 `workflow_router` 제거 + `schedule_router` 등록. **기존 방 행은 유지**(Q13: 조회+방장 삭제만)
-3. 이후 `apps/mobile`, `workflow.py`, `optimizer.py`, `ai_conditions.py` 제거는 별도 승인(데이터 DROP 아님)
+3. 클라이언트는 `apps/android`만 둔다. React Native 트리와 역할 배정 솔버는 제거됨. 기존 방 행·테이블·Alembic 파일은 유지(Q13)
 4. 배포는 `deploy-handoff` 스킬 → 사용자가 main 병합

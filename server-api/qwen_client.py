@@ -107,5 +107,5 @@ async def chat_completion(
             raise QwenInvalidResponse() from exc
 
 
-# Preserve name used by tests that patch concurrency via ai_conditions._lock
+# Public alias for the single in-process inference lock.
 inference_lock = _inference_lock

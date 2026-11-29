@@ -87,28 +87,18 @@ def create_meeting(
     body: dict,
     db=Depends(db_session),
     authorization: str | None = Header(default=None),
-    idempotency_key: str | None = Header(default=None),
-    x_account_authorization: str | None = Header(default=None),
 ):
-    """Potato Meet create, or legacy workflow create when body is Conditional OK shaped."""
-    if _potato_create_body(body):
-        from user_auth import account_from_authorization
+    """Potato Meet create. Legacy role-assignment bodies are closed (Q13)."""
+    if not _potato_create_body(body):
+        fail(409, "이전 앱 방식으로는 모임을 만들 수 없습니다.")
+    from user_auth import account_from_authorization
 
-        account = account_from_authorization(db, authorization)
-        try:
-            parsed = CreateMeetingIn.model_validate(body)
-        except ValidationError as exc:
-            fail(422, _validation_message(exc))
-        return service.create_meeting(db, account, parsed)
-    from workflow import create_meeting as legacy_create
-    from workflow_models import CreateMeeting
-
-    return legacy_create(
-        CreateMeeting.model_validate(body),
-        db,
-        idempotency_key,
-        x_account_authorization,
-    )
+    account = account_from_authorization(db, authorization)
+    try:
+        parsed = CreateMeetingIn.model_validate(body)
+    except ValidationError as exc:
+        fail(422, _validation_message(exc))
+    return service.create_meeting(db, account, parsed)
 
 
 @router.post("/meetings/join", status_code=201)
@@ -116,24 +106,14 @@ def join_meeting(
     body: dict,
     db=Depends(db_session),
     authorization: str | None = Header(default=None),
-    idempotency_key: str | None = Header(default=None),
-    x_account_authorization: str | None = Header(default=None),
 ):
-    if _potato_join_body(body):
-        from user_auth import account_from_authorization
+    if not _potato_join_body(body):
+        fail(409, "이전 앱 모임에는 참여할 수 없습니다.")
+    from user_auth import account_from_authorization
 
-        account = account_from_authorization(db, authorization)
-        parsed = JoinMeetingIn.model_validate(body)
-        return service.join_meeting(db, account, parsed)
-    from workflow import join_meeting as legacy_join
-    from workflow_models import JoinMeeting
-
-    return legacy_join(
-        JoinMeeting.model_validate(body),
-        db,
-        idempotency_key,
-        x_account_authorization,
-    )
+    account = account_from_authorization(db, authorization)
+    parsed = JoinMeetingIn.model_validate(body)
+    return service.join_meeting(db, account, parsed)
 
 
 @router.get("/meetings/{room_id}")

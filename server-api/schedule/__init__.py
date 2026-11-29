@@ -1,4 +1,4 @@
-"""Potato Meet schedule coordination (R2–R7). Independent of workflow/optimizer."""
+"""Potato Meet schedule coordination (R2–R7). Role assignment is not part of this package."""
 
 from schedule.router import router
 

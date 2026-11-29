@@ -1,5 +1,5 @@
 # Potato Meet Kotlin signed APK → artifact → optional server releases install.
-# Does NOT run infra/deploy.sh, touch DB/Caddy/Qwen, or build React Native.
+# Builds apps/android only. Does NOT run infra/deploy.sh or touch DB/Caddy/Qwen.
 name: Potato Meet APK release
 
 on:

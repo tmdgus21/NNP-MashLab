@@ -1,6 +1,6 @@
 # Potato Meet — 설치·환경·경로 정리
 # 값 출처: 저장소 파일(README.md, docker-compose*.yml, server-api/requirements*.txt|lock, Dockerfile,
-#          .github/workflows/gitmain.yml, apps/mobile/docs/ENVIRONMENT.md, infra/systemd/*, server-api/README-AI.md)
+#          .github/workflows/gitmain.yml, infra/systemd/*, server-api/README-AI.md)
 # "planned" = 아직 저장소에 없음, 추가 시 승인 필요. "decide" = 버전·값 미정(승인 요청 때 정함).
 # 비밀값은 이 파일에 적지 않는다. 이름과 위치만.
 
@@ -40,7 +40,7 @@ dev_machine:
       version: decide
       note: MAX_MEMBERS 결정용(Q36). 운영 서버 대상 실행은 사용자 승인 후 사용자가 실행
   not_needed_for_new_app:
-    - Node.js / npm               # 기존 React Native 앱(apps/mobile)에서만 사용. 컷오버 후 제거 예정
+    - Node.js / npm               # apps/android는 사용하지 않음. ops-dashboard만 Node를 씀
 
 # ─────────────────────────────────────────────────────────────
 # 2. 서버 (server-api) 의존성 — requirements.txt / requirements.lock
@@ -56,7 +56,7 @@ server_dependencies:
     argon2-cffi: "25.1.0"         # /v1/auth 비밀번호
     python-dotenv: "1.2.4"
     prometheus-fastapi-instrumentator: "8.1.0"
-    ortools: "9.15.6755"          # 기존 CP-SAT(optimizer.py) 전용. 컷오버 후 제거 검토
+    # ortools removed with the CP-SAT role assignment. Do not add it back for schedule coordination.
   planned:
     google-auth: decide           # FCM HTTP v1 OAuth 토큰 발급(R9). requirements.lock 함께 갱신
   forbidden:
@@ -215,13 +215,12 @@ env_vars:
     .env.example: 운영 루트 (Potato Meet 항목 추가)
     server-api/.env.local.example: 로컬 (드라이버 형식·mashlab_v21 수정)
     server-api/.env.admin.example: 관리자 (변경 없음)
-    apps/mobile/.env.example: 기존 RN 앱 (변경 없음, 컷오버 후 제거)
-    apps/android/potatomeet.properties.example: 새 앱 (신규)
+    apps/android/potatomeet.properties.example: Potato Meet (apps/android)
   ci_secrets_existing:               # GitHub 저장소 Secrets
-    - ANDROID_KEYSTORE_BASE64       # Conditional OK (RN) only — do not reuse for Potato Meet
-    - ANDROID_STORE_PASSWORD
-    - ANDROID_KEY_ALIAS
-    - ANDROID_KEY_PASSWORD
+    - ANDROID_KEYSTORE_BASE64       # 워크플로 미사용. 앱 서명은 POTATO_MEET_* 만
+    - ANDROID_STORE_PASSWORD       # 워크플로 미사용
+    - ANDROID_KEY_ALIAS            # 워크플로 미사용
+    - ANDROID_KEY_PASSWORD         # 워크플로 미사용
     - SSH_HOST
     - SSH_USER
     - SSH_KEY
@@ -270,8 +269,8 @@ repo_paths:
     server-api/public_routes.py: /join 초대 페이지, assetlinks (패키지·서명 갱신 필요)
   legacy_do_not_touch:
     server-api/migrations/ + alembic.ini + alembic.local.ini: v1 (ok_*)
-    apps/mobile/: 기존 React Native 앱 (컷오버 후 제거)
-    server-api/workflow.py, workflow_models.py, optimizer.py, ai_conditions.py: 기존 API (컷오버 후 제거)
+    server-api/workflow.py, workflow_models.py: Q13 조회·방장 삭제와 관리자 연장에 남김. 공개 역할 배정 API는 없음
+    # 역할 배정 솔버 파일은 제거됨. 테이블과 Alembic 파일은 유지
     server-api/admin/, ops-dashboard/: 관리자 (현재 꺼짐, Q34)
   ops_requires_approval:
     - infra/

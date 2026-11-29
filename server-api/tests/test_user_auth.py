@@ -37,7 +37,7 @@ from user_auth import ANONYMIZED_MEMBER_NICKNAME, router as auth_router
 
 
 def _app() -> FastAPI:
-    # Avoid importing main/optimizer (ortools) for auth-focused coverage.
+    # Auth coverage uses the auth router directly.
     app = FastAPI()
     app.include_router(auth_router)
     return app
