@@ -25,6 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.potatomeet.app.core.TimeFmt
+import com.potatomeet.app.ui.face.components.rememberAiClock
+import com.potatomeet.app.ui.face.components.rememberGraceRemainingMillis
+import com.potatomeet.app.ui.feature.meeting.SchedulePhase
+import kotlinx.coroutines.delay
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.ui.face.screens.AiResultScreen
 import com.potatomeet.app.ui.face.screens.CreateRoomScreen
@@ -73,6 +77,65 @@ fun FaceRoot(
     val detailAppointment = remember { mutableStateOf<Appointment?>(null) }
 
     val appointmentsList = meetingState.meetings.map { it.toAppointment() }
+    val graceUntil = meetingState.collection?.graceUntil
+    val collectionServerTime = meetingState.collection?.serverTime
+    val graceRemaining =
+        rememberGraceRemainingMillis(
+            graceUntil,
+            collectionServerTime,
+            meetingState.collectionObservedAtMillis,
+        )
+    val graceLeft = graceRemaining?.takeIf { it > 0L }
+    val waitingForClose =
+        SchedulePhase.isCoordinating(
+            meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
+            collectionStatus = meetingState.collection?.status,
+            graceUntilPresent = !graceUntil.isNullOrBlank(),
+            graceRemainingMillis = graceRemaining,
+            candidateCount = meetingState.candidates.size,
+        )
+    val phaseTicking =
+        waitingForClose ||
+            (meetingState.candidates.isNotEmpty() && meetingState.aiSummary.isNullOrBlank())
+    val phaseNow = rememberAiClock(phaseTicking)
+    val coordinating =
+        SchedulePhase.isCoordinationVisible(
+            meetingState.coordinationWaitStartedAtMillis,
+            phaseNow,
+        )
+    val aiComparing =
+        SchedulePhase.isAiComparing(
+            meetingState.aiWaitStartedAtMillis,
+            phaseNow,
+            meetingState.aiSummary,
+            meetingState.candidates.size,
+        )
+    LaunchedEffect(waitingForClose) {
+        meetingViewModel.noteCoordinationWait(waitingForClose)
+    }
+    LaunchedEffect(graceUntil, waitingForClose) {
+        if (graceUntil.isNullOrBlank() || !waitingForClose) return@LaunchedEffect
+        while (true) {
+            val state = meetingViewModel.uiState.value
+            val stillWaiting =
+                SchedulePhase.isCoordinating(
+                    meetingStatus = state.activeMeeting?.status.orEmpty(),
+                    collectionStatus = state.collection?.status,
+                    graceUntilPresent = state.collection?.graceUntil == graceUntil,
+                    graceRemainingMillis = 0L,
+                    candidateCount = state.candidates.size,
+                )
+            if (!stillWaiting) return@LaunchedEffect
+            val started = state.coordinationWaitStartedAtMillis
+            if (started != null &&
+                System.currentTimeMillis() - started >= SchedulePhase.COORDINATION_WAIT_MS
+            ) {
+                return@LaunchedEffect
+            }
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
 
     fun goInviteConfirm(code: String) {
         pendingInviteCode.value = code
@@ -245,7 +308,7 @@ fun FaceRoot(
                     "result",
                 )
             -> {
-                // Dump navigates Home ↔ Friends/My via header links (no bottom bar).
+                // Home header links to My. Friends has no home entry. No bottom bar.
                 Scaffold(
                     containerColor = Color(0xFFFFFCF3),
                 ) { innerPadding ->
@@ -253,9 +316,7 @@ fun FaceRoot(
                         when (currentScreen.value) {
                             "home" -> {
                                 HomeScreen(
-                                    nickname = loggedInNickname.value,
                                     appointmentsList = appointmentsList,
-                                    onLogoutClick = { authViewModel.logout() },
                                     onCreateAppointmentClick = {
                                         meetingViewModel.clearActive()
                                         roomTitle.value = ""
@@ -277,7 +338,6 @@ fun FaceRoot(
                                         }
                                         currentScreen.value = "room_detail"
                                     },
-                                    onFriendsClick = { currentScreen.value = "friends" },
                                     onMyPageClick = { currentScreen.value = "mypage" },
                                     onJoinClick = { code ->
                                         meetingViewModel.joinMeeting(code)
@@ -363,6 +423,8 @@ fun FaceRoot(
                                         appointment = merged,
                                         mySubmitted = col?.mySubmitted == true,
                                         myAvailableLines = unavailableLines,
+                                        graceRemainingMillis = graceLeft,
+                                        coordinating = coordinating,
                                         onBackClick = { currentScreen.value = "home" },
                                         onEditAvailabilityClick = {
                                             currentScreen.value = "edit_unavailable"
@@ -438,6 +500,7 @@ fun FaceRoot(
                                     unavailableSlots = localUnavailable.toList(),
                                     scopeStartsAt = scopeStartsAt,
                                     scopeEndsAt = scopeEndsAt,
+                                    graceRemainingMillis = graceLeft,
                                     saving = meetingState.mutating,
                                     onToggleSlot = { slot ->
                                         if (meetingState.mutating) return@EditUnavailableScreen
@@ -548,6 +611,8 @@ fun FaceRoot(
                                             "FAILED" -> "조율 가능한 후보가 없습니다."
                                             else -> "아직 조율 후보가 없습니다."
                                         },
+                                    coordinating = coordinating,
+                                    aiComparing = aiComparing,
                                     isLoading = meetingState.mutating || meetingState.loading,
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onConfirmFinal = {
