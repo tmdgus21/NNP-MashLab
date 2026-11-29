@@ -1,10 +1,8 @@
 package com.potatomeet.app.ui.face.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -135,32 +132,9 @@ fun CreateRoomScreen(
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF333333),
                         )
-                        Text(
-                            text = "모임에는 이 닉네임이 자동으로 사용됩니다. 변경은 마이페이지에서 하세요.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF888888),
-                        )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "모임 날짜 *",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF555555),
-                        )
-                        Text(
-                            text = "모임을 열고 싶은 날짜를 모두 선택해 주세요.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF888888),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
 
                     MultiDateCalendarPicker(
                         selectedDates = selectedDates,

@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.potatomeet.app.core.ApiError
 import com.potatomeet.app.core.TimeFmt
+import com.potatomeet.app.data.remote.dto.CollectionResponse
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.data.repository.MeetingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import retrofit2.HttpException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,6 +19,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 sealed interface MeetingEvent {
@@ -39,6 +45,11 @@ class MeetingViewModel
         val events: SharedFlow<MeetingEvent> = _events.asSharedFlow()
 
         private var sseJob: Job? = null
+        private val reloadMutex = Mutex()
+        private var reloadRunning = false
+        private var reloadPending = false
+        private var pendingOnlyIfChanged = true
+        private var viewGeneration = 0
 
         fun refreshList() {
             viewModelScope.launch {
@@ -168,13 +179,23 @@ class MeetingViewModel
             meeting: MeetingDto,
             navigate: Boolean,
         ) {
+            val sameMeeting = _uiState.value.activeMeeting?.id == meeting.id
+            if (!sameMeeting) viewGeneration += 1
             _uiState.update {
                 it.copy(
                     loading = false,
                     mutating = false,
                     activeMeeting = meeting,
-                    result = if (it.activeMeeting?.id == meeting.id) it.result else null,
                     inviteCode = meeting.code,
+                    collection = if (sameMeeting) it.collection else null,
+                    collectionObservedAtMillis = if (sameMeeting) it.collectionObservedAtMillis else null,
+                    coordinationWaitStartedAtMillis = if (sameMeeting) it.coordinationWaitStartedAtMillis else null,
+                    candidates = if (sameMeeting) it.candidates else emptyList(),
+                    candidatesStatus = if (sameMeeting) it.candidatesStatus else "",
+                    aiSummary = if (sameMeeting) it.aiSummary else null,
+                    aiWaitStartedAtMillis = if (sameMeeting) it.aiWaitStartedAtMillis else null,
+                    result = if (sameMeeting) it.result else null,
+                    selectedCandidateIds = if (sameMeeting) it.selectedCandidateIds else emptySet(),
                     meetings = listOf(meeting) + it.meetings.filterNot { m -> m.id == meeting.id },
                 )
             }
@@ -200,45 +221,146 @@ class MeetingViewModel
         }
 
         fun refreshActive(onlyIfChanged: Boolean = false) {
-            val id = _uiState.value.activeMeeting?.id ?: return
-            viewModelScope.launch {
-                runCatching { meetingRepository.get(id) }
-                    .onSuccess { meeting ->
-                        val active = _uiState.value.activeMeeting
-                        if (active?.id != id || active.revision > meeting.revision) return@onSuccess
-                        if (onlyIfChanged && active.revision == meeting.revision && active.status == meeting.status) {
-                            return@onSuccess
-                        }
-                        _uiState.update { it.copy(activeMeeting = meeting, inviteCode = meeting.code) }
-                        when (meeting.status.uppercase()) {
-                            "VOTING" -> refreshCandidates(meeting.id)
-                            "CONFIRMED" -> refreshResult(meeting.id)
-                            else -> refreshCollection(meeting.id)
-                        }
-                    }
-                    .onFailure { e ->
-                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
-                    }
-            }
+            if (_uiState.value.activeMeeting?.id == null) return
+            scheduleReload(onlyIfChanged)
         }
 
         fun refreshCollection(meetingId: String? = _uiState.value.activeMeeting?.id) {
-            val id = meetingId ?: return
+            if (meetingId == null) return
+            scheduleReload()
+        }
+
+        fun refreshCandidates(meetingId: String? = _uiState.value.activeMeeting?.id) {
+            if (meetingId == null) return
+            scheduleReload()
+        }
+
+        fun refreshResult(meetingId: String? = _uiState.value.activeMeeting?.id) {
+            if (meetingId == null) return
+            scheduleReload()
+        }
+
+        private fun scheduleReload(onlyIfChanged: Boolean = false) {
             viewModelScope.launch {
-                runCatching { meetingRepository.collection(id) }
-                    .onSuccess { col ->
-                        _uiState.update { it.copy(collection = col) }
-                    }
-                    .onFailure { e ->
-                        // collection may be closed after coordination
-                        if (e.message?.contains("404") == true || ApiError.messageOf(e).contains("입력")) {
-                            refreshCandidates(id)
+                val start =
+                    reloadMutex.withLock {
+                        if (reloadRunning) {
+                            reloadPending = true
+                            if (!onlyIfChanged) pendingOnlyIfChanged = false
+                            false
                         } else {
-                            _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
+                            reloadRunning = true
+                            pendingOnlyIfChanged = onlyIfChanged
+                            true
                         }
                     }
+                if (!start) return@launch
+                var finished = false
+                try {
+                    while (true) {
+                        val onlyChanged =
+                            reloadMutex.withLock {
+                                val flag = pendingOnlyIfChanged
+                                reloadPending = false
+                                pendingOnlyIfChanged = true
+                                flag
+                            }
+                        reloadActive(onlyChanged)
+                        val again =
+                            reloadMutex.withLock {
+                                if (reloadPending) {
+                                    true
+                                } else {
+                                    reloadRunning = false
+                                    false
+                                }
+                            }
+                        if (!again) {
+                            finished = true
+                            break
+                        }
+                    }
+                } finally {
+                    if (!finished) {
+                        withContext(NonCancellable) {
+                            reloadMutex.withLock {
+                                reloadRunning = false
+                                reloadPending = false
+                            }
+                        }
+                    }
+                }
             }
         }
+
+        private suspend fun reloadActive(onlyIfChanged: Boolean) {
+            val id = _uiState.value.activeMeeting?.id ?: return
+            val epoch = viewGeneration
+            runCatching { meetingRepository.get(id) }
+                .onSuccess { meeting ->
+                    if (!isCurrent(id, epoch)) return@onSuccess
+                    val active = _uiState.value.activeMeeting
+                    if (active?.id != id || active.revision > meeting.revision) return@onSuccess
+                    val unchanged =
+                        onlyIfChanged &&
+                            active.revision == meeting.revision &&
+                            active.status.equals(meeting.status, ignoreCase = true)
+                    if (!unchanged) {
+                        _uiState.update { state ->
+                            val current = state.activeMeeting
+                            if (!isCurrent(id, epoch) || current?.id != id || current.revision > meeting.revision) {
+                                state
+                            } else {
+                                state.copy(activeMeeting = meeting, inviteCode = meeting.code)
+                            }
+                        }
+                    }
+                    if (!isCurrent(id, epoch)) return@onSuccess
+                    when (meeting.status.uppercase()) {
+                        "VOTING" -> loadCandidates(id)
+                        "CONFIRMED" -> {
+                            loadResult(id)
+                            if (_uiState.value.aiSummary.isNullOrBlank()) loadCandidates(id)
+                        }
+                        else -> if (!unchanged) loadCollection(id)
+                    }
+                }.onFailure { e ->
+                    if (isCurrent(id, epoch)) {
+                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
+                    }
+                }
+        }
+
+        private suspend fun loadCollection(id: String) {
+            val epoch = viewGeneration
+            runCatching { meetingRepository.collection(id) }
+                .onSuccess { col ->
+                    val now = System.currentTimeMillis()
+                    _uiState.update { state ->
+                        val currentCycle = state.collection?.cycle
+                        val olderCycle = currentCycle != null && currentCycle > col.cycle
+                        val currentRevision = state.activeMeeting?.revision
+                        val olderRevision = currentRevision != null && col.revision < currentRevision
+                        if (!isCurrent(id, epoch) || state.activeMeeting?.id != id || olderCycle || olderRevision) {
+                            state
+                        } else {
+                            state.withCollection(col, now).withMeetingRevision(col.revision)
+                        }
+                    }
+                }.onFailure { e ->
+                    if (!isCurrent(id, epoch)) return@onFailure
+                    if (e.message?.contains("404") == true || ApiError.messageOf(e).contains("입력")) {
+                        loadCandidates(id)
+                    } else {
+                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
+                    }
+                }
+        }
+
+        private fun isCurrent(
+            meetingId: String,
+            epoch: Int,
+        ): Boolean = viewGeneration == epoch && _uiState.value.activeMeeting?.id == meetingId
 
         fun submitAvailability(
             ranges: List<Pair<String, String>>,
@@ -261,7 +383,19 @@ class MeetingViewModel
                         allUnavailable = allUnavailable,
                     )
                 }.onSuccess { col ->
-                    _uiState.update { it.copy(mutating = false, collection = col) }
+                    val now = System.currentTimeMillis()
+                    if (_uiState.value.activeMeeting?.id != meeting.id) {
+                        _uiState.update { it.copy(mutating = false) }
+                        return@onSuccess
+                    }
+                    viewGeneration += 1
+                    _uiState.update { state ->
+                        if (state.activeMeeting?.id != meeting.id) {
+                            state.copy(mutating = false)
+                        } else {
+                            state.withCollection(col, now).withMeetingRevision(col.revision).copy(mutating = false)
+                        }
+                    }
                     _events.tryEmit(MeetingEvent.Toast("불가능 시간을 서버에 저장했습니다."))
                     refreshActive()
                     _events.tryEmit(MeetingEvent.Navigate("room_detail"))
@@ -271,34 +405,73 @@ class MeetingViewModel
             }
         }
 
-        fun refreshCandidates(meetingId: String? = _uiState.value.activeMeeting?.id) {
-            val id = meetingId ?: return
-            viewModelScope.launch {
-                runCatching { meetingRepository.candidates(id) }
-                    .onSuccess { res ->
-                        _uiState.update {
-                            it.copy(
-                                candidates = res.candidates,
-                                candidatesStatus = res.status,
-                                aiSummary = res.aiSummary,
-                                votingEndsAt = res.votingEndsAt,
-                                myBallotSubmitted = res.myBallotSubmitted,
-                                selectedCandidateIds =
-                                    if (res.myBallotSubmitted) {
-                                        it.selectedCandidateIds
-                                    } else {
-                                        it.selectedCandidateIds.intersect(res.candidates.map { c -> c.id }.toSet())
-                                    },
-                            )
-                        }
-                        if (res.status.uppercase() == "CONFIRMED") {
-                            refreshResult(id)
+        private suspend fun loadCandidates(id: String) {
+            val epoch = viewGeneration
+            runCatching { meetingRepository.candidates(id) }
+                .onSuccess { res ->
+                    val now = System.currentTimeMillis()
+                    _uiState.update { state ->
+                        val currentRevision = state.activeMeeting?.revision
+                        val olderRevision = currentRevision != null && res.revision < currentRevision
+                        if (!isCurrent(id, epoch) || state.activeMeeting?.id != id || olderRevision) {
+                            state
+                        } else {
+                            state
+                                .copy(
+                                    candidates = res.candidates,
+                                    candidatesStatus = res.status,
+                                    aiSummary = res.aiSummary,
+                                    aiWaitStartedAtMillis =
+                                        SchedulePhase.aiWaitStartedAt(
+                                            state.aiWaitStartedAtMillis,
+                                            res.aiSummary,
+                                            res.candidates.size,
+                                            now,
+                                        ),
+                                    votingEndsAt = res.votingEndsAt,
+                                    myBallotSubmitted = res.myBallotSubmitted,
+                                    selectedCandidateIds =
+                                        if (res.myBallotSubmitted) {
+                                            state.selectedCandidateIds
+                                        } else {
+                                            state.selectedCandidateIds.intersect(res.candidates.map { c -> c.id }.toSet())
+                                        },
+                                ).withConfirmedStatus(res.status)
+                                .withMeetingRevision(res.revision)
                         }
                     }
-                    .onFailure { e ->
+                    if (res.status.uppercase() == "CONFIRMED" && isCurrent(id, epoch)) {
+                        loadResult(id)
+                    }
+                }.onFailure { e ->
+                    if (isCurrent(id, epoch)) {
                         _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
                     }
-            }
+                }
+        }
+
+        private suspend fun loadResult(id: String) {
+            val epoch = viewGeneration
+            runCatching { meetingRepository.result(id) }
+                .onSuccess { result ->
+                    _uiState.update { state ->
+                        val currentRevision = state.activeMeeting?.revision
+                        val olderRevision =
+                            result.revision != null && currentRevision != null && result.revision < currentRevision
+                        if (!isCurrent(id, epoch) || state.activeMeeting?.id != id || olderRevision) {
+                            state
+                        } else {
+                            state
+                                .copy(result = result)
+                                .withConfirmedStatus(result.status)
+                                .withMeetingRevision(result.revision)
+                        }
+                    }
+                }.onFailure { e ->
+                    if (isCurrent(id, epoch)) {
+                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
+                    }
+                }
         }
 
         fun toggleCandidate(id: String) {
@@ -321,15 +494,34 @@ class MeetingViewModel
                 runCatching {
                     meetingRepository.vote(meeting.id, ids)
                 }.onSuccess { res ->
-                    _uiState.update {
-                        it.copy(
-                            mutating = false,
-                            candidates = res.candidates,
-                            candidatesStatus = res.status,
-                            aiSummary = res.aiSummary,
-                            votingEndsAt = res.votingEndsAt,
-                            myBallotSubmitted = res.myBallotSubmitted,
-                        )
+                    val now = System.currentTimeMillis()
+                    if (_uiState.value.activeMeeting?.id != meeting.id) {
+                        _uiState.update { it.copy(mutating = false) }
+                        return@onSuccess
+                    }
+                    viewGeneration += 1
+                    _uiState.update { state ->
+                        if (state.activeMeeting?.id != meeting.id) {
+                            state.copy(mutating = false)
+                        } else {
+                            state
+                                .copy(
+                                    mutating = false,
+                                    candidates = res.candidates,
+                                    candidatesStatus = res.status,
+                                    aiSummary = res.aiSummary,
+                                    aiWaitStartedAtMillis =
+                                        SchedulePhase.aiWaitStartedAt(
+                                            state.aiWaitStartedAtMillis,
+                                            res.aiSummary,
+                                            res.candidates.size,
+                                            now,
+                                        ),
+                                    votingEndsAt = res.votingEndsAt,
+                                    myBallotSubmitted = res.myBallotSubmitted,
+                                ).withConfirmedStatus(res.status)
+                                .withMeetingRevision(res.revision)
+                        }
                     }
                     _events.tryEmit(MeetingEvent.Toast(if (ids.isEmpty()) "빈 투표를 제출했습니다." else "투표를 저장했습니다."))
                     if (res.status.uppercase() == "CONFIRMED") {
@@ -342,78 +534,121 @@ class MeetingViewModel
             }
         }
 
-        fun refreshResult(meetingId: String? = _uiState.value.activeMeeting?.id) {
-            val id = meetingId ?: return
-            viewModelScope.launch {
-                runCatching { meetingRepository.result(id) }
-                    .onSuccess { result ->
-                        _uiState.update { state ->
-                            val active = state.activeMeeting
-                            if (active?.id == id) {
-                                state.copy(
-                                    result = result,
-                                    activeMeeting =
-                                        if (result.status == "CONFIRMED") active.copy(status = "CONFIRMED") else active,
-                                )
-                            } else {
-                                state
-                            }
-                        }
-                    }
-                    .onFailure { e ->
-                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
-                    }
-            }
-        }
-
         fun deleteActiveMeeting() {
             val meeting = _uiState.value.activeMeeting ?: return
             viewModelScope.launch {
                 _uiState.update { it.copy(mutating = true) }
-                runCatching {
-                    meetingRepository.delete(meeting.id, meeting.revision)
-                }.onSuccess {
-                    detachSse()
-                    _uiState.update {
-                        it.copy(
-                            mutating = false,
-                            activeMeeting = null,
-                            collection = null,
-                            candidates = emptyList(),
-                            result = null,
-                            meetings = it.meetings.filterNot { m -> m.id == meeting.id },
-                        )
-                    }
-                    _events.tryEmit(MeetingEvent.Toast("모임을 삭제했습니다."))
-                    _events.tryEmit(MeetingEvent.Navigate("home"))
-                }.onFailure { e ->
-                    fail(e)
-                }
+                deleteWithLatestRevision(meeting.id, meeting.revision, clearActive = true)
             }
         }
 
         fun deleteMeeting(meeting: MeetingDto) {
             viewModelScope.launch {
-                runCatching { meetingRepository.delete(meeting.id, meeting.revision) }
-                    .onSuccess {
-                        _uiState.update {
-                            it.copy(meetings = it.meetings.filterNot { m -> m.id == meeting.id })
-                        }
-                        _events.tryEmit(MeetingEvent.Toast("모임을 삭제했습니다."))
-                    }
-                    .onFailure { e ->
-                        _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
-                    }
+                deleteWithLatestRevision(meeting.id, meeting.revision, clearActive = false)
             }
         }
 
+        private suspend fun deleteWithLatestRevision(
+            id: String,
+            fallbackRevision: Int,
+            clearActive: Boolean,
+        ) {
+            val latest = runCatching { meetingRepository.get(id) }.getOrNull()
+            if (latest != null) rememberMeeting(latest)
+            val current =
+                latest
+                    ?: _uiState.value.activeMeeting?.takeIf { it.id == id }
+                    ?: _uiState.value.meetings.find { it.id == id }
+            if (current == null) {
+                _uiState.update { it.copy(mutating = false) }
+                _events.tryEmit(MeetingEvent.Toast("모임을 다시 확인한 뒤 삭제해 주세요."))
+                return
+            }
+            if (current.callerIsOwner() == false) {
+                _uiState.update { it.copy(mutating = false) }
+                _events.tryEmit(MeetingEvent.Toast("모임을 삭제할 수 있는 방장이 아닙니다."))
+                return
+            }
+            val revision = if (latest != null) latest.revision else fallbackRevision
+            runCatching { meetingRepository.delete(id, revision) }
+                .onSuccess {
+                    if (clearActive) {
+                        viewGeneration += 1
+                        detachSse()
+                        _uiState.update {
+                            it.copy(
+                                mutating = false,
+                                activeMeeting = null,
+                                collection = null,
+                                collectionObservedAtMillis = null,
+                                coordinationWaitStartedAtMillis = null,
+                                candidates = emptyList(),
+                                aiSummary = null,
+                                aiWaitStartedAtMillis = null,
+                                result = null,
+                                selectedCandidateIds = emptySet(),
+                                meetings = it.meetings.filterNot { m -> m.id == id },
+                            )
+                        }
+                        _events.tryEmit(MeetingEvent.Navigate("home"))
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                mutating = false,
+                                meetings = it.meetings.filterNot { m -> m.id == id },
+                            )
+                        }
+                    }
+                    _events.tryEmit(MeetingEvent.Toast("모임을 삭제했습니다."))
+                }.onFailure { e ->
+                    val http = e as? HttpException
+                    if (http?.code() == 409) {
+                        val message = ApiError.messageOf(e)
+                        if (message.contains("revision")) {
+                            runCatching { meetingRepository.get(id) }.onSuccess { fresh -> rememberMeeting(fresh) }
+                            _uiState.update { it.copy(mutating = false) }
+                            _events.tryEmit(
+                                MeetingEvent.Toast("모임 정보가 바뀌었습니다. 최신 상태를 불러왔습니다. 다시 삭제해 주세요."),
+                            )
+                            return@onFailure
+                        }
+                        _uiState.update { it.copy(mutating = false, errorMessage = message) }
+                        _events.tryEmit(MeetingEvent.Toast(message))
+                    } else {
+                        fail(e)
+                    }
+                }
+        }
+
+        private fun rememberMeeting(meeting: MeetingDto) {
+            _uiState.update { state ->
+                val meetings = state.meetings.map { if (it.id == meeting.id) meeting else it }
+                if (state.activeMeeting?.id == meeting.id) {
+                    state.copy(activeMeeting = meeting, inviteCode = meeting.code, meetings = meetings)
+                } else {
+                    state.copy(meetings = meetings)
+                }
+            }
+        }
+
+        private fun MeetingDto.callerIsOwner(): Boolean? {
+            val me = members.find { it.id != null && it.id == myMemberId } ?: return null
+            val role = me.role ?: return null
+            return role.equals("OWNER", ignoreCase = true)
+        }
+
         fun clearActive() {
+            viewGeneration += 1
             detachSse()
             _uiState.update {
                 it.copy(
                     activeMeeting = null,
                     collection = null,
+                    collectionObservedAtMillis = null,
+                    coordinationWaitStartedAtMillis = null,
                     candidates = emptyList(),
+                    aiSummary = null,
+                    aiWaitStartedAtMillis = null,
                     result = null,
                     selectedCandidateIds = emptySet(),
                     inviteCode = null,
@@ -438,6 +673,74 @@ class MeetingViewModel
                         }
                     }
                 }
+        }
+
+        private fun MeetingUiState.withMeetingRevision(revision: Int?): MeetingUiState {
+            val meeting = activeMeeting ?: return this
+            if (revision == null || revision <= meeting.revision) return this
+            return copy(activeMeeting = meeting.copy(revision = revision))
+        }
+
+        private fun MeetingUiState.withConfirmedStatus(status: String?): MeetingUiState {
+            val meeting = activeMeeting ?: return this
+            if (!status.equals("CONFIRMED", ignoreCase = true) || meeting.status.equals("CONFIRMED", ignoreCase = true)) {
+                return this
+            }
+            return copy(activeMeeting = meeting.copy(status = "CONFIRMED"))
+        }
+
+        private fun MeetingUiState.withCollection(
+            col: CollectionResponse,
+            now: Long,
+        ): MeetingUiState {
+            val cycleChanged =
+                SchedulePhase.collectionCycleChanged(
+                    previousId = collection?.id,
+                    previousCycle = collection?.cycle,
+                    nextId = col.id,
+                    nextCycle = col.cycle,
+                )
+            return copy(
+                collection = col,
+                collectionObservedAtMillis = clockSample(col, now),
+                candidates = if (cycleChanged) emptyList() else candidates,
+                candidatesStatus = if (cycleChanged) "" else candidatesStatus,
+                aiSummary = if (cycleChanged) null else aiSummary,
+                aiWaitStartedAtMillis = if (cycleChanged) null else aiWaitStartedAtMillis,
+                selectedCandidateIds = if (cycleChanged) emptySet() else selectedCandidateIds,
+                coordinationWaitStartedAtMillis =
+                    if (cycleChanged) null else coordinationWaitStartedAtMillis,
+            )
+        }
+
+        private fun MeetingUiState.clockSample(
+            col: CollectionResponse,
+            now: Long,
+        ): Long =
+            SchedulePhase.clockSampleAt(
+                previousGraceUntil = collection?.graceUntil,
+                previousServerTime = collection?.serverTime,
+                previousSampleAt = collectionObservedAtMillis,
+                nextGraceUntil = col.graceUntil,
+                nextServerTime = col.serverTime,
+                now = now,
+            )
+
+        fun noteCoordinationWait(waiting: Boolean) {
+            val now = System.currentTimeMillis()
+            _uiState.update {
+                val started =
+                    SchedulePhase.coordinationWaitStartedAt(
+                        it.coordinationWaitStartedAtMillis,
+                        waiting,
+                        now,
+                    )
+                if (started == it.coordinationWaitStartedAtMillis) {
+                    it
+                } else {
+                    it.copy(coordinationWaitStartedAtMillis = started)
+                }
+            }
         }
 
         private fun detachSse() {

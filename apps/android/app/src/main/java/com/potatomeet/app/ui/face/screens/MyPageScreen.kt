@@ -174,12 +174,6 @@ fun MyPageScreen(
             title = { Text(text = "프로필 수정 (닉네임 변경)", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text(
-                        text = "계정 닉네임을 바꾸면 새로 만들거나 참여하는 모임에만 적용됩니다.",
-                        fontSize = 12.sp,
-                        color = Color(0xFF888888),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newNicknameInput,
                         onValueChange = { newNicknameInput = it },

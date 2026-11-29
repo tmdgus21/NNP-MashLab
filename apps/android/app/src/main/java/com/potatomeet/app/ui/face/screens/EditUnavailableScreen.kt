@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.potatomeet.app.ui.face.AvailabilityConverter
 import com.potatomeet.app.ui.face.UnavailableBulkToggle
 import com.potatomeet.app.ui.face.UnavailableSlot
+import com.potatomeet.app.ui.face.components.GraceCountdownCard
 import com.potatomeet.app.ui.face.components.TopLogoHeader
 import com.potatomeet.app.ui.face.halfHourSlotsForDate
 import java.time.LocalDate
@@ -57,6 +58,7 @@ fun EditUnavailableScreen(
     unavailableSlots: List<UnavailableSlot>,
     scopeStartsAt: String? = null,
     scopeEndsAt: String? = null,
+    graceRemainingMillis: Long? = null,
     saving: Boolean = false,
     onToggleSlot: (UnavailableSlot) -> Unit,
     onBulkSetSlots: (slots: List<UnavailableSlot>, markUnavailable: Boolean) -> Unit = { _, _ -> },
@@ -153,21 +155,10 @@ fun EditUnavailableScreen(
                     )
                 }
             }
-            Text(
-                text = "한 시간당 30분 단위(2파트)로 터치하여 불가 시간을 체크하세요.",
-                fontSize = 12.sp,
-                color = Color(0xFF777777),
-            )
-            Text(
-                text = "선택하지 않은 시간은 모두 가능한 시간으로 처리됩니다.",
-                fontSize = 12.sp,
-                color = Color(0xFF888888),
-            )
-            Text(
-                text = "지난 시간·범위 밖 시간은 선택할 수 없습니다.",
-                fontSize = 12.sp,
-                color = Color(0xFF888888),
-            )
+            graceRemainingMillis?.let { remaining ->
+                Spacer(modifier = Modifier.height(12.dp))
+                GraceCountdownCard(remaining)
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
             if (dateTabs.isEmpty()) {

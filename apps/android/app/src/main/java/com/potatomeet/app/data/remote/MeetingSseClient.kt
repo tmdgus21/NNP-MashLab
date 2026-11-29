@@ -63,9 +63,12 @@ class MeetingSseClient
                 val factory = EventSources.createFactory(okHttpClient)
                 val listener =
                     object : EventSourceListener() {
-                        override fun onOpen(eventSource: EventSource, response: Response) {
+                        override fun onOpen(
+                            eventSource: EventSource,
+                            response: Response,
+                        ) {
                             // The server does not replay events lost while disconnected.
-                            trySend(MeetingSseEvent(name = "connected", data = ""))
+                            trySend(MeetingSseEvent(name = "connected", data = "open"))
                         }
 
                         override fun onEvent(

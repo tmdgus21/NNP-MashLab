@@ -40,13 +40,10 @@ import com.potatomeet.app.ui.face.components.TopLogoHeader
 
 @Composable
 fun HomeScreen(
-    nickname: String,
     appointmentsList: List<Appointment>,
-    onLogoutClick: () -> Unit,
     onCreateAppointmentClick: () -> Unit,
     onOpenAppointment: (Appointment) -> Unit,
     onDeleteAppointment: (Appointment) -> Unit = {},
-    onFriendsClick: () -> Unit = {},
     onMyPageClick: () -> Unit = {},
     onJoinClick: (code: String) -> Unit = {},
     isMutating: Boolean = false,
@@ -56,12 +53,7 @@ fun HomeScreen(
     var pendingDelete by remember { mutableStateOf<Appointment?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier =
                     Modifier
@@ -75,55 +67,27 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TopLogoHeader()
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "친구",
-                            fontSize = 13.sp,
-                            color = Color(0xFF555555),
-                            fontWeight = FontWeight.Bold,
-                            modifier =
-                                Modifier
-                                    .clickable { onFriendsClick() }
-                                    .padding(4.dp),
-                        )
-                        Text(
-                            text = "MY",
-                            fontSize = 13.sp,
-                            color = Color(0xFF555555),
-                            fontWeight = FontWeight.Bold,
-                            modifier =
-                                Modifier
-                                    .clickable { onMyPageClick() }
-                                    .padding(4.dp),
-                        )
-                        Text(
-                            text = "로그아웃",
-                            fontSize = 11.sp,
-                            color = Color(0xFFAAAAAA),
-                            modifier =
-                                Modifier
-                                    .clickable { onLogoutClick() }
-                                    .padding(4.dp),
-                        )
-                    }
+                    Text(
+                        text = "MY",
+                        fontSize = 13.sp,
+                        color = Color(0xFF555555),
+                        fontWeight = FontWeight.Bold,
+                        modifier =
+                            Modifier
+                                .clickable { onMyPageClick() }
+                                .padding(4.dp),
+                    )
                 }
             }
 
             Column(
                 modifier =
                     Modifier
+                        .weight(1f)
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp),
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "${nickname.ifBlank { "사용자" }}님, 안녕하세요",
-                    fontSize = 13.sp,
-                    color = Color(0xFF888888),
-                )
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
@@ -233,18 +197,21 @@ fun HomeScreen(
                                             }
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text =
-                                            when {
-                                                confirmed -> "📅 확정 · ${appt.timeInfo}"
-                                                appt.selectedDates.isNotEmpty() ->
-                                                    "📅 후보일 ${appt.selectedDates.size}개 · ${appt.timeInfo}"
-                                                else -> appt.timeInfo.ifBlank { appt.status }
-                                            },
-                                        fontSize = 13.sp,
-                                        color = Color(0xFF666666),
-                                    )
+                                    val subtitle =
+                                        when {
+                                            confirmed -> "📅 확정 · ${appt.timeInfo}"
+                                            appt.selectedDates.isNotEmpty() ->
+                                                "📅 후보일 ${appt.selectedDates.size}개 · ${appt.timeInfo}"
+                                            else -> appt.timeInfo
+                                        }
+                                    if (subtitle.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = subtitle,
+                                            fontSize = 13.sp,
+                                            color = Color(0xFF666666),
+                                        )
+                                    }
                                     if (appt.isOwner) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
