@@ -19,21 +19,35 @@
 
 ## 계정 준비
 
-1. 로컬 API에 테스트 계정을 미리 만든다. 이 스크립트는 회원가입을 하지 않는다.
-2. `data/users.example.csv`를 `data/users.csv`로 복사한다.
-3. `password`만 로컬 비밀번호로 바꾼다. `token`은 비워 둔다.
-4. 일반 API 50명 테스트는 50행, AI 5개 모임은 10행(모임당 방장 1·참여자 1)이 필요하다. 예시 파일은 10행이다.
-5. 비밀번호와 토큰에 쉼표, 큰따옴표는 넣지 않는다.
+부하 테스트 계정은 서버 안에서만 만든다. 가입 API와 메일은 쓰지 않는다. `--count`는 10, 30, 50만 받는다. 계정 주소는 `jmeter-01@local.invalid`부터 `jmeter-50@local.invalid`까지다. 이 도메인은 가입 API가 거절한다.
+
+다시 실행하면 같은 번호의 계정을 새로 만들지 않고, 기존 테스트 세션을 끊은 뒤 12시간짜리 세션을 다시 발급한다. 그 이메일이 기록된 테스트 계정 ID와 다르면 비밀번호와 세션을 바꾸지 않고 멈춘다.
+
+`data/users.csv`와 `data/account-ids.json`은 gitignore다. CSV는 `email,password,token`이고 `run.ps1`이 그대로 읽는다. 비밀번호와 토큰은 화면과 로그에 나오지 않는다. 파일은 현재 사용자만 읽을 수 있게 권한을 줄인다.
+
+CLI는 API 컨테이너 안에서 실행하지 않는다. 이미지 레이어에 쓰면 컨테이너를 다시 만들 때 계정 ID 파일이 사라진다. 운영에서는 호스트의 `/home/linuxuser/conditional-ok-backups/jmeter/`를 `--csv`와 `--registry`로 지정한다. 이 경로는 Git 체크아웃과 컨테이너 밖에 있다.
+
+```powershell
+cd server-api
+$env:DATABASE_URL = "postgresql+psycopg://mashlab:mashlab@127.0.0.1:5432/jmeter_cli_check"
+python scripts/jmeter_accounts.py provision --count 10
+python scripts/jmeter_accounts.py list --count 10
+python scripts/jmeter_accounts.py expire --count 10
+python scripts/jmeter_accounts.py purge --count 10 --dry-run
+python scripts/jmeter_accounts.py purge --count 10
+```
+
+`expire`는 해당 번호의 세션을 끊고 CSV의 토큰 칸을 비운다. `purge`는 기록된 ID와 이메일이 일치하는 계정만 지운다. 그 계정이 들어 있는 모임은 멤버가 모두 기록된 테스트 계정일 때만 함께 지운다. 다른 계정이 있으면 계정과 모임을 그대로 둔다. `--dry-run`은 지울 대상만 출력한다.
+
+운영 DB 이름이면 `--confirm-production` 없이는 실행되지 않는다. 그 옵션은 별도 승인 뒤에만 쓴다.
+
+메일이 필요한 일반 계정을 쓸 때만 `prepare-tokens.ps1`를 쓴다. 부하 계획 안에서는 로그인과 OTP 재발송을 호출하지 않는다.
 
 ```powershell
 cd tests\load\jmeter
 Copy-Item data\users.example.csv data\users.csv
 .\prepare-tokens.ps1 -BaseUrl http://127.0.0.1:8000
 ```
-
-`prepare-tokens.ps1`는 토큰이 비어 있는 행마다 `POST /v1/auth/login`을 한 번 호출하고, 메일로 온 6자리를 입력받아 `POST /v1/auth/login/verify`를 한 번 호출한다. 이미 토큰이 있는 행은 건너뛴다. 429가 나오면 그 자리에서 멈춘다. 재발송 API는 호출하지 않는다.
-
-검증에 실패하면 그 계정은 다시 바로 실행하지 않는다. 챌린지 만료(약 5분) 뒤에만 다시 실행한다. 그렇지 않으면 메일이 또 나간다.
 
 `data/users.csv`는 커밋하지 않는다.
 
