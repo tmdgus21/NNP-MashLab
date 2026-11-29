@@ -6,7 +6,7 @@ import secrets
 import threading
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 
 from db_v21.base import now as utc_now
 from db_v21.base import uid
@@ -248,9 +248,13 @@ def create_meeting(db, account, body, *, now: datetime | None = None) -> dict:
 
 def join_meeting(db, account, body, *, now: datetime | None = None) -> dict:
     now = now or utc_now()
-    room = db.scalar(
-        select(Room).where(Room.code == body.code.upper()).with_for_update()
-    )
+    code = body.code.upper()
+    with db.no_autoflush:
+        room_id = db.scalar(select(Room.id).where(Room.code == code))
+    if room_id is None:
+        fail(404, "모임을 찾을 수 없습니다.")
+    with db.no_autoflush:
+        room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
     if not room or room.progress_status == "deleted" or room.deleted_at is not None:
         fail(404, "모임을 찾을 수 없습니다.")
     if _is_legacy_room(db, room):
@@ -296,10 +300,130 @@ def join_meeting(db, account, body, *, now: datetime | None = None) -> dict:
     return meeting_view(db, room, account.id, now=now)
 
 
-def meeting_view(db, room: Room, account_id: str, *, now: datetime | None = None) -> dict:
+def _uses_separate_close_session() -> bool:
+    """sqlite tests share one connection, so a second session would wait on itself."""
+    url = os.getenv("DATABASE_URL") or ""
+    if url.startswith("sqlite"):
+        return False
+    return True
+
+
+def room_ids_due(
+    db,
+    room_ids: list[str],
+    now: datetime,
+    *,
+    collection: bool,
+    voting: bool,
+) -> list[str]:
+    """Read-only check. No row lock."""
+    if not room_ids or (not collection and not voting):
+        return []
+    now_s = seoul_now(now)
+    due: set[str] = set()
+    if collection:
+        due.update(
+            db.scalars(
+                select(ScheduleCollection.room_id).where(
+                    ScheduleCollection.room_id.in_(room_ids),
+                    ScheduleCollection.status == "OPEN",
+                    or_(
+                        ScheduleCollection.closes_at <= now_s,
+                        and_(
+                            ScheduleCollection.grace_until.is_not(None),
+                            ScheduleCollection.grace_until <= now_s,
+                        ),
+                    ),
+                )
+            )
+        )
+    if voting:
+        due.update(
+            db.scalars(
+                select(ScheduleRun.room_id).where(
+                    ScheduleRun.room_id.in_(room_ids),
+                    ScheduleRun.closed_at.is_(None),
+                    ScheduleRun.voting_ends_at.is_not(None),
+                    ScheduleRun.voting_ends_at <= now_s,
+                )
+            )
+        )
+    return sorted(due)
+
+
+def prepare_read_rooms(
+    db,
+    room_ids: list[str],
+    now: datetime | None = None,
+    *,
+    collection: bool = True,
+    voting: bool = True,
+) -> None:
+    """Close due rooms before a read.
+
+    A room that is not due takes no lock and no extra transaction.
+    On PostgreSQL a due room is closed in its own transaction, then this
+    session drops cached rows so the following read cannot return the old state.
+    """
     now = now or utc_now()
-    close_collection_if_due(db, room.id, now)
-    close_voting_if_due(db, room.id, now)
+    due = room_ids_due(db, room_ids, now, collection=collection, voting=voting)
+    if not due:
+        return
+    if _uses_separate_close_session():
+        for room_id in due:
+            _close_room_in_new_transaction(
+                room_id, now, collection=collection, voting=voting
+            )
+        db.expire_all()
+        return
+    for room_id in due:
+        if collection:
+            close_collection_if_due(db, room_id, now)
+        if voting:
+            close_voting_if_due(db, room_id, now)
+
+
+def _close_room_in_new_transaction(
+    room_id: str,
+    now: datetime,
+    *,
+    collection: bool,
+    voting: bool,
+) -> None:
+    """Close one room in its own transaction.
+
+    On any exception the transaction is rolled back and the session is closed,
+    which returns the connection to the pool.
+    """
+    from database import session as session_factory
+
+    other = session_factory()
+    try:
+        with other.begin():
+            if collection:
+                close_collection_if_due(other, room_id, now)
+            if voting:
+                close_voting_if_due(other, room_id, now)
+    except Exception:
+        if other.in_transaction():
+            other.rollback()
+        raise
+    finally:
+        other.close()
+
+
+def meeting_view(
+    db,
+    room: Room,
+    account_id: str,
+    *,
+    now: datetime | None = None,
+    close_due: bool = True,
+) -> dict:
+    now = now or utc_now()
+    if close_due:
+        close_collection_if_due(db, room.id, now)
+        close_voting_if_due(db, room.id, now)
     db.refresh(room)
     members = _active_members(db, room.id)
     me = next((m for m in members if m.account_id == account_id), None)
@@ -336,9 +460,17 @@ def meeting_view(db, room: Room, account_id: str, *, now: datetime | None = None
     }
 
 
-def collection_view(db, room: Room, member: RoomMember, *, now: datetime | None = None) -> dict:
+def collection_view(
+    db,
+    room: Room,
+    member: RoomMember,
+    *,
+    now: datetime | None = None,
+    close_due: bool = True,
+) -> dict:
     now = now or utc_now()
-    close_collection_if_due(db, room.id, now)
+    if close_due:
+        close_collection_if_due(db, room.id, now)
     db.refresh(room)
     col = _open_collection(db, room.id)
     if not col:
@@ -436,11 +568,12 @@ def submit_response(
         fail(409, "지금은 입력할 수 없습니다.")
     if db.get(ScheduleResult, room.id):
         fail(409, "확정된 모임은 변경할 수 없습니다.")
-    col = db.scalar(
-        select(ScheduleCollection)
-        .where(ScheduleCollection.id == collection_id)
-        .with_for_update()
-    )
+    with db.no_autoflush:
+        col = db.scalar(
+            select(ScheduleCollection)
+            .where(ScheduleCollection.id == collection_id)
+            .with_for_update()
+        )
     if not col or col.room_id != room.id:
         fail(404, "입력 기간이 없습니다.")
     if col.status != "OPEN":
@@ -529,10 +662,15 @@ def submit_response(
 
 
 def close_collection_if_due(db, room_id: str, now: datetime | None = None) -> bool:
-    """Idempotent close / extend / coordinate. Returns True if a transition ran."""
+    """Idempotent close / extend / coordinate. Returns True if a transition ran.
+
+    The room row is locked before the deadline is read again. A caller that
+    saw the room as due before the lock does nothing if that is no longer true.
+    """
     now = now or utc_now()
     now_s = seoul_now(now)
-    room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
+    with db.no_autoflush:
+        room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
     if not room or room.progress_status in ("deleted", "cancelled", "finalized"):
         return False
     if room.progress_status == "reviewing":
@@ -741,10 +879,14 @@ def _latest_voting_run(db, room_id: str) -> ScheduleRun | None:
 
 
 def close_voting_if_due(db, room_id: str, now: datetime | None = None) -> bool:
-    """Idempotent voting close + confirm. Safe under rooms FOR UPDATE."""
+    """Idempotent voting close + confirm. Safe under rooms FOR UPDATE.
+
+    The room row is locked before the voting window is read again.
+    """
     now = now or utc_now()
     now_s = seoul_now(now)
-    room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
+    with db.no_autoflush:
+        room = db.scalar(select(Room).where(Room.id == room_id).with_for_update())
     if not room or room.progress_status != "reviewing":
         return False
     if db.get(ScheduleResult, room.id):
@@ -833,7 +975,8 @@ def submit_votes(
 ) -> dict:
     now = now or utc_now()
     now_s = seoul_now(now)
-    room = db.scalar(select(Room).where(Room.id == room.id).with_for_update())
+    with db.no_autoflush:
+        room = db.scalar(select(Room).where(Room.id == room.id).with_for_update())
     if not room:
         fail(404, "모임을 찾을 수 없습니다.")
     if db.get(ScheduleResult, room.id) or room.progress_status == "finalized":
@@ -923,13 +1066,19 @@ def _handle_zero_candidates(
 
 
 def candidates_view(
-    db, room: Room, *, now: datetime | None = None, member_id: str | None = None
+    db,
+    room: Room,
+    *,
+    now: datetime | None = None,
+    member_id: str | None = None,
+    close_due: bool = True,
 ) -> dict:
     from sqlalchemy import func
 
     now = now or utc_now()
-    close_collection_if_due(db, room.id, now)
-    close_voting_if_due(db, room.id, now)
+    if close_due:
+        close_collection_if_due(db, room.id, now)
+        close_voting_if_due(db, room.id, now)
     db.refresh(room)
     run = db.scalar(
         select(ScheduleRun)
@@ -1009,9 +1158,12 @@ def candidates_view(
     }
 
 
-def result_view(db, room: Room, *, now: datetime | None = None) -> dict:
+def result_view(
+    db, room: Room, *, now: datetime | None = None, close_due: bool = True
+) -> dict:
     now = now or utc_now()
-    close_voting_if_due(db, room.id, now)
+    if close_due:
+        close_voting_if_due(db, room.id, now)
     db.refresh(room)
     result = db.get(ScheduleResult, room.id)
     if not result:

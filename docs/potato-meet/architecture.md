@@ -44,7 +44,8 @@ server-api/
 재사용할 기존 패턴
 - 세션 확인: `user_auth.account_from_authorization(db, authorization)`
 - DB 세션: `with session() as db, db.begin():` (요청 단위 트랜잭션)
-- 동시 수정: `rooms.revision` + `expectedRevision` + `SELECT … FOR UPDATE` → 불일치 409
+- 동시 수정: 쓰기(참여·제출·투표·삭제·마감)는 방 id로 `rooms` `FOR UPDATE`를 먼저 잡고, 컬렉션 잠금은 그다음이다. 마감 시각이 지나지 않은 조회는 방 행을 잠그지 않고 추가 트랜잭션도 열지 않는다. 마감 시각이 지난 조회만 방 하나짜리 짧은 트랜잭션에서 멱등 마감한다. 그 트랜잭션은 잠금을 잡은 뒤 마감 조건을 다시 보고, 예외가 나면 rollback 후 세션을 닫는다. 이어서 조회 세션의 캐시를 버리고 다시 읽는다. `revision` 불일치는 409
+- PostgreSQL 동시성 테스트는 로컬 throwaway DB에서만 실행한다. `tests/test_schedule_lock_order.py`의 `RoomLockPostgresTests`가 `public` 스키마를 지우고 v21을 다시 적용한다. `SCHEDULE_PG_URL`은 `127.0.0.1` 또는 `localhost`만 허용하고, 운영 DB 이름이 들어가면 실행하지 않는다. `cd server-api` 후 `SCHEDULE_PG_URL=postgresql+psycopg://<user>:<password>@127.0.0.1:5433/<local-db> ADMIN_ENABLED=0 python -m unittest tests.test_schedule_lock_order.RoomLockPostgresTests -v`
 - 생성/참여 재시도: `Idempotency-Key` 헤더 + `room_members.request_key_hash/request_hash`
 - 삭제: 물리 삭제 대신 `progress_status='deleted'`, `deleted_at` (기존 방식). 삭제 요청 30일 뒤 물리 삭제 정책(정리 배치는 미구현일 수 있음)
 - Qwen 호출: `httpx.AsyncHTTPTransport(uds=QWEN_UNIX_SOCKET)`, timeout 60s(+전체 65s), 동시 1개. 조율 요청 안에서 기다리지 않고 커밋 후 백그라운드로 요약 저장
