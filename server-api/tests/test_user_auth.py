@@ -1029,30 +1029,72 @@ class UserAuthTests(unittest.TestCase):
         self.assertLess(abs(known_elapsed - unknown_elapsed), 0.15)
 
     def test_password_reset_confirm_is_single_winner(self):
-        self._register_verified()
-        _, reset_token = self._reset_to_token()
-        barrier = threading.Barrier(2)
-        outcomes = []
+        # sqlite:// is one StaticPool connection. Two threads on it are not a lock.
+        # A file database plus BEGIN IMMEDIATE lets the second confirm wait, then lose.
+        import tempfile
+        from pathlib import Path
 
-        def confirm():
-            barrier.wait(timeout=5)
-            response = self.client.post(
-                "/v1/auth/password-reset/confirm",
-                json={"resetToken": reset_token, "password": "replacement-password"},
-            )
-            outcomes.append(response.status_code)
+        from sqlalchemy import create_engine, event
 
-        threads = [threading.Thread(target=confirm) for _ in range(2)]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join(timeout=10)
-        self.assertEqual(sorted(outcomes), [200, 401])
-        login = self.client.post(
-            "/v1/auth/login",
-            json={"email": self.email, "password": "replacement-password"},
+        descriptor, path = tempfile.mkstemp(suffix=".sqlite")
+        os.close(descriptor)
+        file_engine = create_engine(
+            f"sqlite:///{path}",
+            connect_args={"check_same_thread": False, "timeout": 5},
         )
-        self.assertEqual(200, login.status_code, login.text)
+
+        @event.listens_for(file_engine, "connect")
+        def _unlock_autocommit(dbapi_connection, _record):
+            dbapi_connection.isolation_level = None
+
+        @event.listens_for(file_engine, "begin")
+        def _begin_immediate(conn):
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+        previous = database_module._engine
+        database_module._engine = file_engine
+        if previous is not None:
+            previous.dispose()
+        initialize()
+        self.client.close()
+        self.client = TestClient(_app())
+        racers = [TestClient(_app()), TestClient(_app())]
+        try:
+            self._register_verified()
+            _, reset_token = self._reset_to_token()
+            barrier = threading.Barrier(2)
+            outcomes = []
+
+            def confirm(client):
+                barrier.wait(timeout=5)
+                response = client.post(
+                    "/v1/auth/password-reset/confirm",
+                    json={
+                        "resetToken": reset_token,
+                        "password": "replacement-password",
+                    },
+                )
+                outcomes.append(response.status_code)
+
+            threads = [
+                threading.Thread(target=confirm, args=(client,)) for client in racers
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(sorted(outcomes), [200, 401])
+            login = self.client.post(
+                "/v1/auth/login",
+                json={"email": self.email, "password": "replacement-password"},
+            )
+            self.assertEqual(200, login.status_code, login.text)
+        finally:
+            for client in racers:
+                client.close()
+            file_engine.dispose()
+            database_module._engine = None
+            Path(path).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
