@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Potato Meet API load" enabled="true">
+      <stringProp name="TestPlan.comments">List, create, join, availability, vote. No login or OTP. Threads come from -Jthreads (1, 10, 30, 50).</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">true</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP defaults" enabled="true">
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+        <stringProp name="HTTPSampler.domain">${__P(host,127.0.0.1)}</stringProp>
+        <stringProp name="HTTPSampler.port">${__P(port,8000)}</stringProp>
+        <stringProp name="HTTPSampler.protocol">${__P(proto,http)}</stringProp>
+        <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+        <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+      </ConfigTestElement>
+      <hashTree/>
+      <JSR223Listener guiclass="TestBeanGUI" testclass="JSR223Listener" testname="production stop" enabled="true">
+        <stringProp name="scriptLanguage">groovy</stringProp>
+        <stringProp name="script">if (props.get(&quot;prodGuard&quot;) != &quot;true&quot; || prev == null) return
+synchronized (props) {
+def code = prev.getResponseCode() ?: &quot;&quot;
+def n = ((props.get(&quot;lg_n&quot;) ?: &quot;0&quot;) as int) + 1
+def errs = (props.get(&quot;lg_err&quot;) ?: &quot;0&quot;) as int
+def fivexx = (props.get(&quot;lg_5xx&quot;) ?: &quot;0&quot;) as int
+if (!prev.isSuccessful()) errs++
+if (code.startsWith(&quot;5&quot;)) fivexx++
+props.put(&quot;lg_n&quot;, String.valueOf(n))
+props.put(&quot;lg_err&quot;, String.valueOf(errs))
+props.put(&quot;lg_5xx&quot;, String.valueOf(fivexx))
+if (code.startsWith(&quot;5&quot;) &amp;&amp; prev.getTime() &gt; 15000) {
+  log.error(&quot;stop: 5xx slower than 15s&quot;)
+  prev.setStopTestNow(true)
+  return
+}
+if (n &gt;= 20 &amp;&amp; (errs * 100.0d / n) &gt; 5.0d) {
+  log.error(&quot;stop: error rate above 5 percent&quot;)
+  prev.setStopTest(true)
+}
+if (n &gt;= 20 &amp;&amp; (fivexx * 100.0d / n) &gt; 1.0d) {
+  log.error(&quot;stop: 5xx rate above 1 percent&quot;)
+  prev.setStopTest(true)
+}
+}</stringProp>
+      </JSR223Listener>
+      <hashTree/>
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="shared meeting" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">stoptest</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+      </SetupThreadGroup>
+      <hashTree>
+        <IfController guiclass="IfControllerPanel" testclass="IfController" testname="skip when cleanup" enabled="true">
+          <stringProp name="IfController.condition">${__jexl3("${__P(mode,load)}" != "cleanup")}</stringProp>
+          <boolProp name="IfController.evaluateAll">false</boolProp>
+          <boolProp name="IfController.useExpression">true</boolProp>
+        </IfController>
+        <hashTree>
+          <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="seoul dates" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">def zone = java.time.ZoneId.of(&quot;Asia/Seoul&quot;)
+def today = java.time.LocalDate.now(zone)
+vars.put(&quot;startDate&quot;, today.toString())
+vars.put(&quot;endDate&quot;, today.plusDays(2).toString())</stringProp>
+          </JSR223PreProcessor>
+          <hashTree/>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /v1/meetings shared" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">{&quot;title&quot;:&quot;load-shared&quot;,&quot;startDate&quot;:&quot;${startDate}&quot;,&quot;endDate&quot;:&quot;${endDate}&quot;}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.path">/v1/meetings</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="owner json" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${__P(ownerToken)}</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/json</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="shared ids" enabled="true">
+              <stringProp name="JSONPostProcessor.referenceNames">sharedMeetingId;sharedCode;sharedCollectionId</stringProp>
+              <stringProp name="JSONPostProcessor.jsonPathExprs">$.id;$.code;$.collectionId</stringProp>
+              <stringProp name="JSONPostProcessor.match_numbers">1;1;1</stringProp>
+              <stringProp name="JSONPostProcessor.defaultValues">NOT_FOUND;NOT_FOUND;NOT_FOUND</stringProp>
+            </JSONPostProcessor>
+            <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="publish shared ids" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="script">props.put(&quot;sharedMeetingId&quot;, vars.get(&quot;sharedMeetingId&quot;))
+props.put(&quot;sharedCode&quot;, vars.get(&quot;sharedCode&quot;))
+props.put(&quot;sharedCollectionId&quot;, vars.get(&quot;sharedCollectionId&quot;))</stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="201" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">201</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+              <intProp name="Assertion.test_type">8</intProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
+      </hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="api users" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(threads,1)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(ramp,1)}</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__P(duration,60)}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <intProp name="LoopController.loops">-1</intProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <OnceOnlyController guiclass="OnceOnlyControllerGui" testclass="OnceOnlyController" testname="bind user" enabled="true"/>
+        <hashTree>
+          <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="bind csv user" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">def rows = new File(props.get(&quot;usersFile&quot;)).readLines(&quot;UTF-8&quot;).drop(1).findAll { it.trim() }
+def i = ctx.getThreadNum()
+if (i &gt;= rows.size()) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;csv has fewer users than threads&quot;)
+  SampleResult.setStopThread(true)
+  return
+}
+def parts = rows[i].split(&quot;,&quot;, -1)
+def token = parts.length &gt; 2 ? parts[2].trim() : &quot;&quot;
+if (!token) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;empty token. Run prepare-tokens.ps1 once.&quot;)
+  SampleResult.setStopThread(true)
+  return
+}
+vars.put(&quot;email&quot;, parts[0].trim())
+vars.put(&quot;token&quot;, token)
+SampleResult.setSuccessful(true)
+SampleResult.setResponseMessage(&quot;bound row &quot; + (i + 1))</stringProp>
+          </JSR223Sampler>
+          <hashTree/>
+        </hashTree>
+        <IfController guiclass="IfControllerPanel" testclass="IfController" testname="load mode" enabled="true">
+          <stringProp name="IfController.condition">${__jexl3("${__P(mode,load)}" != "cleanup")}</stringProp>
+          <boolProp name="IfController.evaluateAll">false</boolProp>
+          <boolProp name="IfController.useExpression">true</boolProp>
+        </IfController>
+        <hashTree>
+          <OnceOnlyController guiclass="OnceOnlyControllerGui" testclass="OnceOnlyController" testname="create once" enabled="true"/>
+          <hashTree>
+            <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="seoul dates" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="script">def zone = java.time.ZoneId.of(&quot;Asia/Seoul&quot;)
+def today = java.time.LocalDate.now(zone)
+vars.put(&quot;startDate&quot;, today.toString())
+vars.put(&quot;endDate&quot;, today.plusDays(2).toString())</stringProp>
+            </JSR223PreProcessor>
+            <hashTree/>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /v1/meetings" enabled="true">
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{&quot;title&quot;:&quot;load-${__threadNum}&quot;,&quot;startDate&quot;:&quot;${startDate}&quot;,&quot;endDate&quot;:&quot;${endDate}&quot;}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+              <stringProp name="HTTPSampler.path">/v1/meetings</stringProp>
+              <stringProp name="HTTPSampler.method">POST</stringProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="json bearer" enabled="true">
+                <collectionProp name="HeaderManager.headers">
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Authorization</stringProp>
+                    <stringProp name="Header.value">Bearer ${token}</stringProp>
+                  </elementProp>
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Content-Type</stringProp>
+                    <stringProp name="Header.value">application/json</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </HeaderManager>
+              <hashTree/>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="201" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="49586">201</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree/>
+            </hashTree>
+          </hashTree>
+          <OnceOnlyController guiclass="OnceOnlyControllerGui" testclass="OnceOnlyController" testname="join once" enabled="true"/>
+          <hashTree>
+            <IfController guiclass="IfControllerPanel" testclass="IfController" testname="not owner" enabled="true">
+              <stringProp name="IfController.condition">${__jexl3("${token}" != "${__P(ownerToken)}")}</stringProp>
+              <boolProp name="IfController.evaluateAll">false</boolProp>
+              <boolProp name="IfController.useExpression">true</boolProp>
+            </IfController>
+            <hashTree>
+              <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /v1/meetings/join" enabled="true">
+                <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+                <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                  <collectionProp name="Arguments.arguments">
+                    <elementProp name="" elementType="HTTPArgument">
+                      <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                      <stringProp name="Argument.value">{&quot;code&quot;:&quot;${__property(sharedCode)}&quot;}</stringProp>
+                      <stringProp name="Argument.metadata">=</stringProp>
+                    </elementProp>
+                  </collectionProp>
+                </elementProp>
+                <stringProp name="HTTPSampler.path">/v1/meetings/join</stringProp>
+                <stringProp name="HTTPSampler.method">POST</stringProp>
+              </HTTPSamplerProxy>
+              <hashTree>
+                <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="json bearer" enabled="true">
+                  <collectionProp name="HeaderManager.headers">
+                    <elementProp name="" elementType="Header">
+                      <stringProp name="Header.name">Authorization</stringProp>
+                      <stringProp name="Header.value">Bearer ${token}</stringProp>
+                    </elementProp>
+                    <elementProp name="" elementType="Header">
+                      <stringProp name="Header.name">Content-Type</stringProp>
+                      <stringProp name="Header.value">application/json</stringProp>
+                    </elementProp>
+                  </collectionProp>
+                </HeaderManager>
+                <hashTree/>
+                <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="201 or already joined" enabled="true">
+                  <stringProp name="scriptLanguage">groovy</stringProp>
+                  <stringProp name="script">def code = prev.getResponseCode()
+def body = prev.getResponseDataAsString() ?: &quot;&quot;
+if (code == &quot;201&quot;) return
+if (code == &quot;409&quot; &amp;&amp; body.contains(&quot;이미&quot;)) {
+  prev.setSuccessful(true)
+  AssertionResult.setFailure(false)
+  return
+}
+AssertionResult.setFailure(true)
+AssertionResult.setFailureMessage(&quot;join &quot; + code)</stringProp>
+                </JSR223Assertion>
+                <hashTree/>
+              </hashTree>
+            </hashTree>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /v1/meetings" enabled="true">
+            <stringProp name="HTTPSampler.path">/v1/meetings</stringProp>
+            <stringProp name="HTTPSampler.method">GET</stringProp>
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="bearer" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${token}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="200" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">200</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+              <intProp name="Assertion.test_type">8</intProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /v1/meetings/{id}" enabled="true">
+            <stringProp name="HTTPSampler.path">/v1/meetings/${__property(sharedMeetingId)}</stringProp>
+            <stringProp name="HTTPSampler.method">GET</stringProp>
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments"/>
+            </elementProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="bearer" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${token}</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="status" enabled="true">
+              <stringProp name="JSONPostProcessor.referenceNames">meetingStatus</stringProp>
+              <stringProp name="JSONPostProcessor.jsonPathExprs">$.status</stringProp>
+              <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
+              <stringProp name="JSONPostProcessor.defaultValues">UNKNOWN</stringProp>
+            </JSONPostProcessor>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="200" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">200</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+              <intProp name="Assertion.test_type">8</intProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+          <IfController guiclass="IfControllerPanel" testclass="IfController" testname="collecting only" enabled="true">
+            <stringProp name="IfController.condition">${__jexl3("${meetingStatus}" == "COLLECTING")}</stringProp>
+            <boolProp name="IfController.evaluateAll">false</boolProp>
+            <boolProp name="IfController.useExpression">true</boolProp>
+          </IfController>
+          <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="PUT availability" enabled="true">
+            <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                  <stringProp name="Argument.value">{&quot;available&quot;:[],&quot;allUnavailable&quot;:false}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.path">/v1/meetings/${__property(sharedMeetingId)}/collections/${__property(sharedCollectionId)}/response</stringProp>
+            <stringProp name="HTTPSampler.method">PUT</stringProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="json bearer" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Authorization</stringProp>
+                  <stringProp name="Header.value">Bearer ${token}</stringProp>
+                </elementProp>
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Content-Type</stringProp>
+                  <stringProp name="Header.value">application/json</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="200" enabled="true">
+              <collectionProp name="Asserion.test_strings">
+                <stringProp name="49586">200</stringProp>
+              </collectionProp>
+              <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+              <boolProp name="Assertion.assume_success">false</boolProp>
+              <intProp name="Assertion.test_type">8</intProp>
+            </ResponseAssertion>
+            <hashTree/>
+          </hashTree>
+          </hashTree>
+          <IfController guiclass="IfControllerPanel" testclass="IfController" testname="voting only" enabled="true">
+            <stringProp name="IfController.condition">${__jexl3("${meetingStatus}" == "VOTING")}</stringProp>
+            <boolProp name="IfController.evaluateAll">false</boolProp>
+            <boolProp name="IfController.useExpression">true</boolProp>
+          </IfController>
+          <hashTree>
+            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="PUT /v1/meetings/{id}/votes/me" enabled="true">
+              <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+              <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                <collectionProp name="Arguments.arguments">
+                  <elementProp name="" elementType="HTTPArgument">
+                    <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                    <stringProp name="Argument.value">{&quot;candidateIds&quot;:[]}</stringProp>
+                    <stringProp name="Argument.metadata">=</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </elementProp>
+              <stringProp name="HTTPSampler.path">/v1/meetings/${__property(sharedMeetingId)}/votes/me</stringProp>
+              <stringProp name="HTTPSampler.method">PUT</stringProp>
+            </HTTPSamplerProxy>
+            <hashTree>
+              <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="json bearer" enabled="true">
+                <collectionProp name="HeaderManager.headers">
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Authorization</stringProp>
+                    <stringProp name="Header.value">Bearer ${token}</stringProp>
+                  </elementProp>
+                  <elementProp name="" elementType="Header">
+                    <stringProp name="Header.name">Content-Type</stringProp>
+                    <stringProp name="Header.value">application/json</stringProp>
+                  </elementProp>
+                </collectionProp>
+              </HeaderManager>
+              <hashTree/>
+              <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="200" enabled="true">
+                <collectionProp name="Asserion.test_strings">
+                  <stringProp name="49586">200</stringProp>
+                </collectionProp>
+                <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+                <boolProp name="Assertion.assume_success">false</boolProp>
+                <intProp name="Assertion.test_type">8</intProp>
+              </ResponseAssertion>
+              <hashTree/>
+            </hashTree>
+          </hashTree>
+        </hashTree>
+      </hashTree>
+      <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="delete owned meetings" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(threads,1)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+      </PostThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="DELETE owned meetings" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def host = props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;
+def port = props.get(&quot;port&quot;) ?: &quot;8000&quot;
+def rows = new File(props.get(&quot;usersFile&quot;)).readLines(&quot;UTF-8&quot;).drop(1).findAll { it.trim() }
+def i = ctx.getThreadNum()
+def token = &quot;&quot;
+if (i &lt; rows.size()) {
+  def parts = rows[i].split(&quot;,&quot;, -1)
+  token = parts.length &gt; 2 ? parts[2].trim() : &quot;&quot;
+}
+if (token == null || token.trim().isEmpty()) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;missing token&quot;)
+  return
+}
+def base = proto + &quot;://&quot; + host + &quot;:&quot; + port
+def call = { method, path, body -&gt;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  def started = System.currentTimeMillis()
+  conn.setRequestMethod(method)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(30000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  if (body != null) {
+    conn.setDoOutput(true)
+    conn.setRequestProperty(&quot;Content-Type&quot;, &quot;application/json; charset=utf-8&quot;)
+    conn.outputStream.withWriter(&quot;UTF-8&quot;) { it &lt;&lt; body }
+  }
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  def sub = new org.apache.jmeter.samplers.SampleResult()
+  sub.setSampleLabel(method + &quot; &quot; + path)
+  sub.setStampAndTime(started, System.currentTimeMillis() - started)
+  sub.setResponseCode(String.valueOf(code))
+  sub.setResponseData(text ?: &quot;&quot;, &quot;UTF-8&quot;)
+  sub.setSuccessful(code &gt;= 200 &amp;&amp; code &lt; 300)
+  SampleResult.addSubResult(sub)
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def list = call(&quot;GET&quot;, &quot;/v1/meetings&quot;, null)
+if (list.code != 200 || list.json == null) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;list &quot; + list.code)
+  return
+}
+def failed = 0
+def deleted = 0
+(list.json.meetings ?: []).each { meeting -&gt;
+  def owner = (meeting.members ?: []).any { it.id == meeting.myMemberId &amp;&amp; it.role == &quot;OWNER&quot; }
+  if (!owner) return
+  def detail = call(&quot;GET&quot;, &quot;/v1/meetings/&quot; + meeting.id, null)
+  if (detail.code != 200 || detail.json == null) { failed++; return }
+  def gone = call(&quot;DELETE&quot;, &quot;/v1/meetings/&quot; + meeting.id, '{&quot;expectedRevision&quot;:' + detail.json.revision + '}')
+  if (gone.code == 200) deleted++ else failed++
+}
+def bad = SampleResult.getSubResults().find { (it.getResponseCode() ?: &quot;&quot;).startsWith(&quot;5&quot;) }
+if (bad != null) SampleResult.setResponseCode(bad.getResponseCode())
+SampleResult.setSuccessful(failed == 0)
+SampleResult.setResponseMessage(&quot;deleted=&quot; + deleted + &quot; failed=&quot; + failed)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
