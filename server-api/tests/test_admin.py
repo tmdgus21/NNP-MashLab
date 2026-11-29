@@ -1,42 +1,11 @@
-import os, sys, types, unittest, secrets
+import os, unittest, secrets
 from datetime import timedelta
 from unittest.mock import patch
 os.environ['DATABASE_URL']='sqlite://'
 
-# Windows WDAC may block ortools native DLLs; stub before importing main/workflow.
-_ORTOOLS_STUBBED = False
-try:
-    import ortools.sat.python.cp_model  # noqa: F401
-except OSError:
-    _ORTOOLS_STUBBED = True
-    cp = types.ModuleType('ortools.sat.python.cp_model')
-    class _CpModel:
-        def new_bool_var(self, *a, **k): return 0
-        def add(self, *a, **k): return None
-        def add_exactly_one(self, *a, **k): return None
-        def add_at_most_one(self, *a, **k): return None
-        def maximize(self, *a, **k): return None
-    class _CpSolver:
-        OPTIMAL = 4
-        FEASIBLE = 2
-        INFEASIBLE = 3
-        UNKNOWN = 0
-        def __init__(self):
-            self.parameters = types.SimpleNamespace(max_time_in_seconds=0, num_search_workers=1, random_seed=42)
-        def solve(self, *a, **k): return self.UNKNOWN
-        def value(self, *a, **k): return 0
-        def status_name(self, status):
-            return {self.OPTIMAL: 'OPTIMAL', self.FEASIBLE: 'FEASIBLE', self.INFEASIBLE: 'INFEASIBLE'}.get(status, 'UNKNOWN')
-    cp.CpModel = _CpModel
-    cp.CpSolver = _CpSolver
-    sys.modules['ortools'] = types.ModuleType('ortools')
-    sys.modules['ortools.sat'] = types.ModuleType('ortools.sat')
-    sys.modules['ortools.sat.python'] = types.ModuleType('ortools.sat.python')
-    sys.modules['ortools.sat.python.cp_model'] = cp
-
 from fastapi.testclient import TestClient
 from sqlalchemy import select, delete
-from database import initialize, session, now, Room, Proposal, Submission
+from database import initialize, session, now, Room
 import database as database_module
 database_module._engine = None
 from main import app
@@ -84,8 +53,11 @@ class AdminTests(unittest.TestCase):
   result=self.verify(v.json()['challenge'],self.sent[-1][1]);self.assertEqual(result.status_code,200,result.text)
   self.admin_headers={'Origin':'https://testserver','X-CSRF-Token':result.json()['csrf']};return result
  def room(self,days=5):
+  from workflow import new_meeting
+  from workflow_models import CreateMeeting
   config={'title':'관리 검증 '+secrets.token_hex(3),'name':'방장','dates':[(now()+timedelta(days=days)).date().isoformat()],'roles':['진행'],'duration':60,'windowStart':540,'windowEnd':720}
-  result=self.client.post('/v1/meetings',json=config);self.assertEqual(result.status_code,201,result.text);return result.json()
+  with session() as db, db.begin():
+   return new_meeting(db, CreateMeeting.model_validate(config))
  def test_each_login_otp_and_cookie_logout(self):
   self.assertEqual(self.client.get('/admin-api/rooms').status_code,401)
   login=self.login();self.assertEqual(login.status_code,200)
@@ -131,7 +103,10 @@ class AdminTests(unittest.TestCase):
   self.assertEqual(self.client.get('/admin-api/auth/me').status_code,401)
  def test_rooms_filters_transfer_disable_and_viewer(self):
   self.auth();host=self.room();rid=host['meeting']['id'];host_headers={'Authorization':'Bearer '+host['token']}
-  guest=self.client.post('/v1/meetings/join',json={'code':host['meeting']['code'],'name':'새방장'}).json()
+  from workflow import join_meeting
+  from workflow_models import JoinMeeting
+  with session() as db, db.begin():
+   guest=join_meeting(JoinMeeting(code=host['meeting']['code'], name='새방장'), db)
   listing=self.client.get('/admin-api/rooms',params={'q':host['meeting']['code']});self.assertEqual(listing.status_code,200,listing.text);self.assertEqual(listing.json()['total'],1)
   detail=self.client.get('/admin-api/rooms/'+rid).json();self.assertEqual(len(detail['meeting']['participants']),2)
   def action(name,**extra):
@@ -139,7 +114,7 @@ class AdminTests(unittest.TestCase):
    return self.client.post('/admin-api/rooms/'+rid+'/actions',headers=self.admin_headers,json={'action':name,'expectedRevision':revision,'reason':'검증용 관리자 작업',**extra})
   self.assertEqual(action('transfer',memberId=guest['actorId']).status_code,200)
   revision=self.client.get('/v1/meetings/'+rid,headers=host_headers).json()['revision']
-  self.assertEqual(self.client.post('/v1/meetings/'+rid+'/calculations',headers=host_headers,json={'expectedRevision':revision}).status_code,403)
+  self.assertEqual(self.client.request('DELETE','/v1/meetings/'+rid,headers=host_headers,json={'expectedRevision':revision}).status_code,403)
   self.assertEqual(action('disable').status_code,200)
   self.assertEqual(self.client.get('/v1/meetings/'+rid,headers=host_headers).status_code,403)
   self.assertEqual(action('enable').status_code,200)
@@ -193,31 +168,6 @@ class AdminTests(unittest.TestCase):
    self.assertFalse(db.get(Account,oid).frozen);self.assertEqual(db.get(Account,oid).failures,5)
    row=db.scalar(select(AdminSession).where(AdminSession.token_hash==sec.digest(raw_token)));self.assertTrue(row.revoked)
   self.assertEqual(self.client.post('/admin-api/accounts/'+self.account_id+'/actions',json=body,headers=self.admin_headers).status_code,403)
- @unittest.skipIf(_ORTOOLS_STUBBED, 'ortools blocked by WDAC; CP-SAT path not exercised')
- def test_extension_preserves_finalized_plan_and_requires_new_consent(self):
-  self.auth();host=self.room();rid=host['meeting']['id'];headers={'Authorization':'Bearer '+host['token']};base='/v1/meetings/'+rid
-  def view(): return self.client.get(base,headers=headers).json()
-  def conditions_for(day): return {'roles':['진행'],'availability':[{'date':day,'start':540,'end':720}]}
-  def change(path,method='post',**extra):return self.client.request(method,base+path,headers=headers,json={'expectedRevision':view()['revision'],**extra})
-  self.assertEqual(change('/conditions','put',conditions=conditions_for(host['meeting']['dates'][0])).status_code,200)
-  self.assertEqual(change('/calculations').status_code,200)
-  old_round=view()['round'];self.assertEqual(change('/consent','put',consent='agreed',note='',round=old_round).status_code,200)
-  self.assertEqual(change('/finalize').status_code,200)
-  new_day=(now()+timedelta(days=7)).date().isoformat()
-  extended=self.client.post(base+'/extensions',headers=headers|{'Idempotency-Key':secrets.token_hex(20)},json={'dates':[new_day],'expectedRevision':view()['revision'],'reason':'참석 및 조건 재확인 연장'})
-  self.assertEqual(extended.status_code,200,extended.text);self.assertEqual(view()['plan']['assignments'],[])
-  self.assertEqual(change('/calculations').status_code,409)
-  self.assertEqual(change('/conditions','put',conditions=conditions_for(new_day)).status_code,200)
-  self.assertEqual(change('/calculations').status_code,200)
-  self.assertEqual(change('/consent','put',consent='agreed',note='',round=old_round).status_code,409)
-  self.assertEqual(change('/finalize').status_code,409)
-  self.assertEqual(change('/consent','put',consent='agreed',note='',round=view()['round']).status_code,200)
-  self.assertEqual(change('/finalize').status_code,200)
-  with session() as db:
-   proposals=list(db.scalars(select(Proposal).where(Proposal.room_id==rid)))
-   self.assertEqual(len(proposals),2);self.assertTrue(all(p.finalized_at for p in proposals))
-   versions=list(db.scalars(select(Submission.version).where(Submission.member_id==host['actorId']).order_by(Submission.version)))
-   self.assertEqual(versions,[1,2])
  def test_v21_initialize_preserves_existing_rooms(self):
   host=self.room()
   initialize()

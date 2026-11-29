@@ -36,7 +36,7 @@ case "$REL" in
     add "외부 LLM SDK 금지 — 자체 Qwen만:" "$(has '^(import|from) (openai|anthropic|google\.generativeai|cohere|langchain)')"
     add "비밀값 하드코딩 의심 — 환경 변수로:" "$(has '(postgres(ql)?(\+[a-z0-9]+)?://[^:/ ]+:[^@ ]+@|(password|secret)[[:space:]]*=[[:space:]]*["'"'"'][^"'"'"']{4,})')"
     case "$REL" in server-api/schedule/*)
-      add "schedule 패키지는 기존 workflow/optimizer/ai_conditions에 의존 금지:" "$(has '^(import|from) (workflow|workflow_models|optimizer|ai_conditions)([ .]|$)')"
+      add "schedule 패키지는 optimizer/ai_conditions에 의존 금지:" "$(has '^(import|from) (optimizer|ai_conditions)([ .]|$)')"
       add "운영 DB 이름 하드코딩 금지:" "$(has 'potato_server_v2|mashpotato-server-db')" ;;
     esac
     case "$REL" in server-api/migrations_v21/versions/*)

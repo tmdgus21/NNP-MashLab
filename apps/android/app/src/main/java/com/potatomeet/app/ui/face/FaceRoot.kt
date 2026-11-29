@@ -39,6 +39,8 @@ import com.potatomeet.app.ui.face.screens.HomeScreen
 import com.potatomeet.app.ui.face.screens.InviteConfirmScreen
 import com.potatomeet.app.ui.face.screens.LoginScreen
 import com.potatomeet.app.ui.face.screens.MyPageScreen
+import com.potatomeet.app.ui.face.screens.PotatoDrawDialog
+import com.potatomeet.app.ui.feature.meeting.PotatoDrawViewModel
 import com.potatomeet.app.ui.face.screens.ResultScreen
 import com.potatomeet.app.ui.face.screens.RoomDetailScreen
 import com.potatomeet.app.ui.face.screens.SignUpScreen
@@ -665,6 +667,24 @@ fun FaceRoot(
                             "result" -> {
                                 val result = meetingState.result
                                 val cand = result?.candidate
+                                val meeting = meetingState.activeMeeting
+                                var drawing by androidx.compose.runtime.saveable.rememberSaveable(meeting?.id) { mutableStateOf(false) }
+                                if (drawing && meeting != null && meeting.status == "CONFIRMED") {
+                                    val drawModel: PotatoDrawViewModel = hiltViewModel(key = "potato-draw-" + meeting.id)
+                                    val game by drawModel.state.collectAsStateWithLifecycle()
+                                    LaunchedEffect(meeting.id, meeting.revision) { drawModel.refresh(meeting.id) }
+                                    PotatoDrawDialog(
+                                        members = meeting.members,
+                                        myMemberId = meeting.myMemberId,
+                                        draw = game.draw,
+                                        loading = game.loading,
+                                        submitting = game.submitting,
+                                        error = game.error,
+                                        onRetry = { drawModel.refresh(meeting.id) },
+                                        onDraw = { ids, labels -> drawModel.submit(meeting.id, ids, labels) },
+                                        onDismiss = { drawing = false },
+                                    )
+                                }
                                 ResultScreen(
                                     title = meetingState.activeMeeting?.title ?: "확정된 모임",
                                     timeText =
@@ -684,6 +704,7 @@ fun FaceRoot(
                                             ?.joinToString(", ") { it.nickname }
                                             ?: "-",
                                     tieBroken = result?.tieBroken == true,
+                                    onPotatoDrawClick = if (meeting?.status == "CONFIRMED") ({ drawing = true }) else null,
                                     onBackClick = { currentScreen.value = "home" },
                                     onHomeClick = {
                                         meetingViewModel.refreshList()

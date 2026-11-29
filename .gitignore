@@ -20,8 +20,6 @@ venv/
 *.keystore
 *.dump
 .secrets/
-apps/mobile/src/config/runtime.generated.ts
-.cxx-mobile/
 
 # Potato Meet Android
 apps/android/local.properties

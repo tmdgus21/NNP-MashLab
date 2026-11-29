@@ -9,6 +9,8 @@ import com.potatomeet.app.data.remote.dto.CreateMeetingRequest
 import com.potatomeet.app.data.remote.dto.JoinMeetingRequest
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.data.remote.dto.ResultResponse
+import com.potatomeet.app.data.remote.dto.PotatoDrawDto
+import com.potatomeet.app.data.remote.dto.PotatoDrawRequest
 import com.potatomeet.app.data.remote.dto.RevisionRequest
 import com.potatomeet.app.data.remote.dto.ServerTimeResponse
 import com.potatomeet.app.data.remote.dto.SubmitResponseRequest
@@ -77,6 +79,17 @@ class MeetingRepository
         ): CandidatesResponse = api.submitVotes(meetingId, VoteRequest(candidateIds = candidateIds))
 
         suspend fun result(meetingId: String): ResultResponse = api.getResult(meetingId)
+
+        suspend fun potatoDraw(meetingId: String): PotatoDrawDto? = api.getPotatoDraw(meetingId).draw
+
+        suspend fun createPotatoDraw(
+            meetingId: String,
+            memberIds: List<String>,
+            labels: List<String>,
+            expectedDrawId: String?,
+        ): PotatoDrawDto = requireNotNull(
+            api.createPotatoDraw(meetingId, PotatoDrawRequest(memberIds, labels, expectedDrawId)).draw,
+        )
 
         fun events(meetingId: String): Flow<MeetingSseEvent> = sseClient.events(meetingId)
     }

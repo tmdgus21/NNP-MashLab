@@ -180,6 +180,32 @@ class ScheduleVotingTests(unittest.TestCase):
         with session() as db:
             self.assertEqual(3, len(list(db.scalars(select(ScheduleVoteBallot)))))
 
+    def test_shared_potato_draw_after_confirmation(self):
+        first, second = self._register(), self._register()
+        mid, _, third = self._enter_voting_two_candidates(first, second)
+        path = f"/v1/meetings/{mid}/potato-draw"
+        detail = self.client.get(f"/v1/meetings/{mid}", headers=first).json()
+        ids = [m["id"] for m in detail["members"]]
+        request = {"memberIds": ids[:2], "labels": ["장보기"]}
+        self.assertEqual(409, self.client.post(path, headers=first, json=request).status_code)
+        for voter in (first, second, third):
+            self.client.put(f"/v1/meetings/{mid}/votes/me", headers=voter, json={"candidateIds": []}).raise_for_status()
+        self.assertIsNone(self.client.get(path, headers=second).json()["draw"])
+        self.assertEqual(404, self.client.get(path, headers=self._register()).status_code)
+        for members, labels in (([ids[0], ids[0]], ["a"]), (["other"], ["a"]), (ids[:1], ["a", "b"]), (ids, [" "])):
+            res = self.client.post(path, headers=first, json={"memberIds": members, "labels": labels})
+            self.assertEqual(422, res.status_code, res.text)
+        response = self.client.post(path, headers=first, json=request)
+        response.raise_for_status()
+        draw = response.json()["draw"]
+        self.assertCountEqual(ids[:2], [a["memberId"] for a in draw["assignments"]])
+        self.assertCountEqual(["장보기", "꽝"], [a["label"] for a in draw["assignments"]])
+        self.assertEqual(draw, self.client.get(path, headers=second).json()["draw"])
+        self.assertEqual(409, self.client.post(path, headers=second, json=request).status_code)
+        redraw = self.client.post(path, headers=second, json={**request, "expectedDrawId": draw["id"]})
+        redraw.raise_for_status()
+        self.assertNotEqual(draw["id"], redraw.json()["draw"]["id"])
+
     def test_t9_3_non_completer_403(self):
         h1, h2 = self._register(), self._register()
         mid, body, h3 = self._enter_voting_two_candidates(h1, h2)
