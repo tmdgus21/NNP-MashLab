@@ -3,6 +3,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["ADMIN_ENABLED"] = "0"
 import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import timedelta, timezone
@@ -14,6 +15,8 @@ import database as database_module
 from database import initialize, session
 from models import Account, AccountSession, Room, RoomMember, now
 from scripts.jmeter_accounts import (
+    BLOCKED_DATABASES,
+    database_target,
     email_for,
     expire_sessions,
     is_test_email,
@@ -27,14 +30,30 @@ from scripts.jmeter_accounts import (
 from user_auth import PASSWORDS
 
 
+_ENV_KEYS = ("DATABASE_URL", "DB_NAME", "ADMIN_ENABLED")
+
+
+def _reset_engine() -> None:
+    previous = database_module._engine
+    database_module._engine = None
+    if previous is not None:
+        previous.dispose()
+
+
+def _restore_env(saved: dict[str, str | None]) -> None:
+    for key, value in saved.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+
+
 class JmeterAccountTests(unittest.TestCase):
     def setUp(self):
+        self._saved_env = {key: os.environ.get(key) for key in _ENV_KEYS}
         os.environ["DATABASE_URL"] = "sqlite://"
         os.environ["ADMIN_ENABLED"] = "0"
-        previous = database_module._engine
-        database_module._engine = None
-        if previous is not None:
-            previous.dispose()
+        _reset_engine()
         initialize()
         self.tmp = tempfile.TemporaryDirectory()
         self.csv = Path(self.tmp.name) / "users.csv"
@@ -42,10 +61,8 @@ class JmeterAccountTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
-        previous = database_module._engine
-        database_module._engine = None
-        if previous is not None:
-            previous.dispose()
+        _restore_env(self._saved_env)
+        _reset_engine()
 
     def test_provision_is_idempotent_and_sessions_last_twelve_hours(self):
         provision(10, self.csv, self.registry, False)
@@ -225,11 +242,52 @@ class JmeterAccountTests(unittest.TestCase):
         self.assertEqual(3, len(parts))
         self.assertTrue(parts[2])
 
-    def test_production_database_is_refused(self):
-        os.environ["DATABASE_URL"] = "postgresql+psycopg://user:secret@127.0.0.1:5432/potato_server_v2"
-        with self.assertRaises(SystemExit):
-            provision(10, self.csv, self.registry, False)
+    def test_production_database_is_refused_without_opening_it(self):
+        _reset_engine()
+        os.environ["DATABASE_URL"] = (
+            "postgresql+psycopg://user:secret@127.0.0.1:5432/" + BLOCKED_DATABASES[0]
+        )
+        try:
+            with self.assertRaises(SystemExit):
+                provision(10, self.csv, self.registry, False)
+            self.assertIsNone(database_module._engine)
+            self.assertIn(BLOCKED_DATABASES[0], database_target())
+        finally:
+            os.environ["DATABASE_URL"] = "sqlite://"
+            _reset_engine()
+
+    def test_sqlite_url_ignores_production_db_name_and_matches_engine(self):
         os.environ["DATABASE_URL"] = "sqlite://"
+        os.environ["DB_NAME"] = BLOCKED_DATABASES[0]
+        _reset_engine()
+        initialize()
+        opened = database_module.engine().url
+        self.assertTrue(str(opened).startswith("sqlite"))
+        self.assertEqual("sqlite://", database_target())
+        self.assertNotIn(BLOCKED_DATABASES[0], database_target())
+        provision(10, self.csv, self.registry, False)
+        self.assertEqual(10, len(read_csv(self.csv)))
+
+    def test_full_suite_passes_with_production_db_name(self):
+        if os.environ.get("JMETER_DEPLOY_REPRO") == "1":
+            return
+        env = os.environ.copy()
+        env["DATABASE_URL"] = "sqlite://"
+        env["ADMIN_ENABLED"] = "0"
+        env["DB_NAME"] = BLOCKED_DATABASES[0]
+        env["JMETER_DEPLOY_REPRO"] = "1"
+        completed = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+            cwd=str(Path(__file__).resolve().parents[1]),
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if completed.returncode != 0:
+            sys.stdout.write(completed.stdout[-4000:])
+            sys.stderr.write(completed.stderr[-4000:])
+        self.assertEqual(0, completed.returncode)
+        self.assertIn("OK", completed.stderr)
 
     def test_mail_is_not_used(self):
         from unittest.mock import patch
