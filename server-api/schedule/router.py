@@ -17,6 +17,7 @@ from schedule.deps import (
     require_owner,
 )
 from schedule.events import format_sse, hub
+from schedule.potato_draw import router as potato_draw_router
 from schedule.schemas import (
     CreateMeetingIn,
     JoinMeetingIn,
@@ -36,6 +37,7 @@ def _validation_message(exc: ValidationError) -> str:
     return msg
 
 router = APIRouter(prefix="/v1", tags=["Potato Meet schedule"])
+router.include_router(potato_draw_router)
 
 
 @router.get("/time")

@@ -173,6 +173,7 @@ class MeetingViewModel
                     loading = false,
                     mutating = false,
                     activeMeeting = meeting,
+                    result = if (it.activeMeeting?.id == meeting.id) it.result else null,
                     inviteCode = meeting.code,
                     meetings = listOf(meeting) + it.meetings.filterNot { m -> m.id == meeting.id },
                 )
@@ -198,11 +199,16 @@ class MeetingViewModel
             }
         }
 
-        fun refreshActive() {
+        fun refreshActive(onlyIfChanged: Boolean = false) {
             val id = _uiState.value.activeMeeting?.id ?: return
             viewModelScope.launch {
                 runCatching { meetingRepository.get(id) }
                     .onSuccess { meeting ->
+                        val active = _uiState.value.activeMeeting
+                        if (active?.id != id || active.revision > meeting.revision) return@onSuccess
+                        if (onlyIfChanged && active.revision == meeting.revision && active.status == meeting.status) {
+                            return@onSuccess
+                        }
                         _uiState.update { it.copy(activeMeeting = meeting, inviteCode = meeting.code) }
                         when (meeting.status.uppercase()) {
                             "VOTING" -> refreshCandidates(meeting.id)
@@ -341,7 +347,18 @@ class MeetingViewModel
             viewModelScope.launch {
                 runCatching { meetingRepository.result(id) }
                     .onSuccess { result ->
-                        _uiState.update { it.copy(result = result) }
+                        _uiState.update { state ->
+                            val active = state.activeMeeting
+                            if (active?.id == id) {
+                                state.copy(
+                                    result = result,
+                                    activeMeeting =
+                                        if (result.status == "CONFIRMED") active.copy(status = "CONFIRMED") else active,
+                                )
+                            } else {
+                                state
+                            }
+                        }
                     }
                     .onFailure { e ->
                         _events.tryEmit(MeetingEvent.Toast(ApiError.messageOf(e)))
@@ -410,6 +427,7 @@ class MeetingViewModel
                 viewModelScope.launch {
                     meetingRepository.events(meetingId).collect { event ->
                         when (event.name) {
+                            "connected" -> refreshActive(onlyIfChanged = true)
                             "meeting_deleted" -> {
                                 _events.tryEmit(MeetingEvent.Toast("모임이 삭제되었습니다."))
                                 clearActive()

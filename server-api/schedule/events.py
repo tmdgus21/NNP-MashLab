@@ -25,6 +25,7 @@ EVENT_NAMES = frozenset(
         "vote_updated",
         "voting_closed",
         "confirmed",
+        "potato_drawn",
         "meeting_deleted",
     }
 )
