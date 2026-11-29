@@ -12,10 +12,10 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from database import session
-from mail_otp import send_otp_email
+from mail_otp import reserve_delivery_slot, send_otp_email
 from models import (
     AIDraft,
     Account,
@@ -39,6 +39,7 @@ from nickname_generator import generate_nickname
 
 OTP_TTL = timedelta(minutes=5)
 RESEND_AFTER = timedelta(seconds=60)
+RESET_TOKEN_TTL = timedelta(minutes=10)
 MAX_ATTEMPTS = 5
 MAX_SENDS_PER_HOUR = 10
 ANONYMIZED_MEMBER_NICKNAME = "탈퇴한 사용자"
@@ -78,6 +79,16 @@ class ChallengeBody(Input):
 class VerifyBody(Input):
     challenge: str = Field(min_length=32, max_length=64)
     code: str = Field(pattern=r"^\d{6}$")
+
+
+class EmailOnly(Input):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class PasswordResetConfirm(Input):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    resetToken: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=1, max_length=1024)
 
 
 class NicknamePatch(Input):
@@ -200,16 +211,33 @@ def _invalidate_open_challenges(db, email: str, purpose: str) -> None:
         row.used_at = now()
 
 
-def _deliver_user_otp(email: str, code: str) -> None:
+def _deliver_user_otp(
+    email: str,
+    code: str,
+    *,
+    subject: str = "[Potato Meet] 이메일 인증번호",
+    body: str | None = None,
+) -> None:
     send_otp_email(
         email,
         code,
-        subject="[Potato Meet] 이메일 인증번호",
-        body=(
+        subject=subject,
+        body=body
+        or (
             f"인증번호: {code}\n"
             "5분 안에 입력해 주세요. 요청하지 않았다면 이 메일을 무시하세요."
         ),
     )
+
+
+def _invalidate_reset_tokens(db, account_id: str) -> None:
+    for row in db.scalars(
+        select(PasswordResetToken).where(
+            PasswordResetToken.account_id == account_id,
+            PasswordResetToken.used_at.is_(None),
+        )
+    ):
+        row.used_at = now()
 
 
 def _issue_challenge(
@@ -219,6 +247,9 @@ def _issue_challenge(
     purpose: str,
     account: Account | None,
     password_hash: str | None,
+    deliver: bool = True,
+    subject: str = "[Potato Meet] 이메일 인증번호",
+    body: str | None = None,
 ) -> UserAuthChallenge:
     _rate_limit_sends(db, email, purpose)
     latest = db.scalar(
@@ -236,10 +267,21 @@ def _issue_challenge(
 
     challenge = secrets.token_urlsafe(32)
     code = f"{secrets.randbelow(1_000_000):06d}"
-    try:
-        _deliver_user_otp(email, code)
-    except Exception:
-        fail(503, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.")
+    if deliver:
+        try:
+            rendered = body.format(code=code) if body else None
+            _deliver_user_otp(email, code, subject=subject, body=rendered)
+        except Exception:
+            fail(503, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.")
+        code_digest = otp_mac(challenge, code)
+    else:
+        # No message is sent. The SMTP login still runs outside sqlite tests so the
+        # response time is not a reliable signal that the address is unregistered.
+        try:
+            reserve_delivery_slot()
+        except Exception:
+            fail(503, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.")
+        code_digest = secrets.token_hex(32)
 
     _invalidate_open_challenges(db, email, purpose)
     row = UserAuthChallenge(
@@ -247,7 +289,7 @@ def _issue_challenge(
         email=email,
         purpose=purpose,
         challenge=challenge,
-        code_digest=otp_mac(challenge, code),
+        code_digest=code_digest,
         password_hash=password_hash,
         expires_at=now() + OTP_TTL,
         sent_at=now(),
@@ -423,6 +465,118 @@ def login_verify(body: VerifyBody, db=Depends(db_session)):
         "nickname": account.nickname,
         "token": token,
     }
+
+
+def _eligible_reset_account(account: Account | None) -> bool:
+    return bool(
+        account
+        and account.account_type == "USER"
+        and account.account_status == "ACTIVE"
+        and account.approved
+    )
+
+
+@router.post("/password-reset/request")
+def password_reset_request(body: EmailOnly, db=Depends(db_session)):
+    """Same body for known and unknown emails. Does not reveal whether the account exists."""
+    email = validate_email(body.email)
+    account = db.scalar(
+        select(Account)
+        .where(Account.login_email == email, Account.account_type == "USER")
+        .with_for_update()
+    )
+    if _eligible_reset_account(account):
+        row = _issue_challenge(
+            db,
+            email=email,
+            purpose="RESET",
+            account=account,
+            password_hash=None,
+            subject="[Potato Meet] 비밀번호 재설정 인증번호",
+            body=(
+                "비밀번호 재설정 인증번호: {code}\n"
+                "5분 안에 입력해 주세요. 요청하지 않았다면 이 메일을 무시하세요."
+            ),
+        )
+        _invalidate_reset_tokens(db, account.id)
+        return _challenge_response(row)
+    if account:
+        _invalidate_reset_tokens(db, account.id)
+    row = _issue_challenge(
+        db,
+        email=email,
+        purpose="RESET",
+        account=None,
+        password_hash=None,
+        deliver=False,
+    )
+    return _challenge_response(row)
+
+
+@router.post("/password-reset/verify")
+def password_reset_verify(body: VerifyBody, db=Depends(db_session)):
+    row = _load_challenge(db, body.challenge, "RESET")
+    _assert_challenge_open(row)
+    if not secrets.compare_digest(row.code_digest, otp_mac(body.challenge, body.code)):
+        row.attempt_count += 1
+        fail(401, "인증번호가 올바르지 않거나 만료됐습니다.")
+    account = db.get(Account, row.account_id) if row.account_id else None
+    if not _eligible_reset_account(account):
+        row.used_at = now()
+        fail(401, "인증번호가 올바르지 않거나 만료됐습니다.")
+    row.used_at = now()
+    _invalidate_reset_tokens(db, account.id)
+    raw = secrets.token_urlsafe(48)
+    db.add(
+        PasswordResetToken(
+            account_id=account.id,
+            token_hash=digest(raw),
+            expires_at=now() + RESET_TOKEN_TTL,
+        )
+    )
+    return {"resetToken": raw, "expiresIn": int(RESET_TOKEN_TTL.total_seconds())}
+
+
+@router.post("/password-reset/confirm")
+def password_reset_confirm(body: PasswordResetConfirm, db=Depends(db_session)):
+    if len(body.password) < 12:
+        fail(422, "비밀번호는 12자 이상이어야 합니다.")
+    token_hash = digest(body.resetToken.strip())
+    row = db.scalar(
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .with_for_update()
+    )
+    if (
+        not row
+        or row.used_at is not None
+        or _utc(row.expires_at) <= now()
+    ):
+        fail(401, "비밀번호 재설정 요청이 올바르지 않거나 만료됐습니다.")
+    account = db.get(Account, row.account_id)
+    if not _eligible_reset_account(account):
+        fail(401, "비밀번호 재설정 요청이 올바르지 않거나 만료됐습니다.")
+    consumed = db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.id == row.id,
+            PasswordResetToken.used_at.is_(None),
+        )
+        .values(used_at=now())
+    )
+    if consumed.rowcount != 1:
+        db.expire(row)
+        fail(401, "비밀번호 재설정 요청이 올바르지 않거나 만료됐습니다.")
+    db.expire(row)
+    account.password_hash = PASSWORDS.hash(body.password)
+    for sess in db.scalars(
+        select(AccountSession).where(
+            AccountSession.account_id == account.id,
+            AccountSession.revoked_at.is_(None),
+        )
+    ):
+        sess.revoked_at = now()
+    return {"ok": True}
 
 
 @router.get("/me")

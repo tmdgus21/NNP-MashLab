@@ -38,6 +38,7 @@ import com.potatomeet.app.core.InviteLinkParser
 import com.potatomeet.app.ui.face.screens.HomeScreen
 import com.potatomeet.app.ui.face.screens.InviteConfirmScreen
 import com.potatomeet.app.ui.face.screens.LoginScreen
+import com.potatomeet.app.ui.face.screens.PasswordResetScreen
 import com.potatomeet.app.ui.face.screens.MyPageScreen
 import com.potatomeet.app.ui.face.screens.PotatoDrawDialog
 import com.potatomeet.app.ui.feature.meeting.PotatoDrawViewModel
@@ -158,6 +159,10 @@ fun FaceRoot(
         authViewModel.events.collect { event ->
             when (event) {
                 is AuthEvent.Toast -> Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                AuthEvent.PasswordResetCompleted -> {
+                    Toast.makeText(context, "비밀번호를 변경했습니다. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show()
+                    currentScreen.value = "login"
+                }
             }
         }
     }
@@ -203,7 +208,7 @@ fun FaceRoot(
             }
             meetingViewModel.refreshList()
             meetingViewModel.loadServerBounds()
-        } else if (currentScreen.value !in setOf("login", "signup")) {
+        } else if (currentScreen.value !in setOf("login", "signup", "password_reset")) {
             meetingViewModel.clearActive()
             // Keep pendingInviteCode so login/OTP can return to invite confirm.
             currentScreen.value = "login"
@@ -215,6 +220,10 @@ fun FaceRoot(
     BackHandler(enabled = currentScreen.value != "login") {
         when (currentScreen.value) {
             "signup" -> currentScreen.value = "login"
+            "password_reset" -> {
+                authViewModel.clearPasswordReset()
+                currentScreen.value = "login"
+            }
             "invite_confirm" -> {
                 pendingInviteCode.value = null
                 currentScreen.value = if (authState.isLoggedIn) "home" else "login"
@@ -250,6 +259,28 @@ fun FaceRoot(
                     onSignUpClick = {
                         authViewModel.clearPendingOtp()
                         currentScreen.value = "signup"
+                    },
+                    onPasswordResetClick = {
+                        authViewModel.clearPasswordReset()
+                        currentScreen.value = "password_reset"
+                    },
+                )
+            }
+            currentScreen.value == "password_reset" -> {
+                PasswordResetScreen(
+                    isLoading = authState.resetLoading,
+                    otpPending = authState.otpPurpose == "RESET" && authState.pendingChallenge != null,
+                    passwordStep = !authState.resetToken.isNullOrBlank(),
+                    serverError = authState.errorMessage,
+                    onRequestOtp = { email -> authViewModel.requestPasswordReset(email) },
+                    onVerifyOtp = { code -> authViewModel.verifyPasswordReset(code) },
+                    onResendOtp = { email -> authViewModel.requestPasswordReset(email) },
+                    onConfirm = { password, confirm ->
+                        authViewModel.confirmPasswordReset(password, confirm)
+                    },
+                    onBackClick = {
+                        authViewModel.clearPasswordReset()
+                        currentScreen.value = "login"
                     },
                 )
             }

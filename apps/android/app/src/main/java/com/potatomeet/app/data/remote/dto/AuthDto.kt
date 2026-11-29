@@ -63,3 +63,25 @@ data class DeleteAccountRequest(
 data class DeleteAccountResponse(
     val deleted: Boolean = false,
 )
+
+@Serializable
+data class PasswordResetRequest(
+    val email: String,
+)
+
+@Serializable
+data class PasswordResetVerifyResponse(
+    val resetToken: String,
+    val expiresIn: Int,
+)
+
+@Serializable
+data class PasswordResetConfirmRequest(
+    val resetToken: String,
+    val password: String,
+)
+
+@Serializable
+data class PasswordResetConfirmResponse(
+    val ok: Boolean = false,
+)

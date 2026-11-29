@@ -15,6 +15,10 @@ import com.potatomeet.app.data.remote.dto.MeResponse
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.data.remote.dto.MeetingListResponse
 import com.potatomeet.app.data.remote.dto.NicknamePatchRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetConfirmRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetConfirmResponse
+import com.potatomeet.app.data.remote.dto.PasswordResetRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetVerifyResponse
 import com.potatomeet.app.data.remote.dto.PotatoDrawRequest
 import com.potatomeet.app.data.remote.dto.PotatoDrawResponse
 import com.potatomeet.app.data.remote.dto.RegisterRequest
@@ -63,6 +67,21 @@ interface PotatoApi {
     suspend fun loginVerify(
         @Body body: AuthVerifyRequest,
     ): AuthTokenResponse
+
+    @POST("auth/password-reset/request")
+    suspend fun requestPasswordReset(
+        @Body body: PasswordResetRequest,
+    ): AuthChallengeResponse
+
+    @POST("auth/password-reset/verify")
+    suspend fun verifyPasswordReset(
+        @Body body: AuthVerifyRequest,
+    ): PasswordResetVerifyResponse
+
+    @POST("auth/password-reset/confirm")
+    suspend fun confirmPasswordReset(
+        @Body body: PasswordResetConfirmRequest,
+    ): PasswordResetConfirmResponse
 
     @GET("auth/me")
     suspend fun me(): MeResponse

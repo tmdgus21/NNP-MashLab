@@ -3,6 +3,8 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["ADMIN_ENABLED"] = "0"
 import secrets
+import threading
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
@@ -16,6 +18,7 @@ database_module._engine = None
 from database import Account, initialize, session
 from models import (
     AccountSession,
+    PasswordResetToken,
     Room,
     RoomEvent,
     RoomMember,
@@ -713,6 +716,343 @@ class UserAuthTests(unittest.TestCase):
             left = db.get(RoomMember, leave_member)
             self.assertIsNone(left.token_hash)
             self.assertIsNone(left.request_hash)
+
+    def _reset_to_token(self):
+        requested = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(200, requested.status_code, requested.text)
+        self.assertNotIn("token", requested.json())
+        self.assertNotIn(self.codes[-1], requested.text)
+        verified = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": requested.json()["challenge"], "code": self.codes[-1]},
+        )
+        self.assertEqual(200, verified.status_code, verified.text)
+        raw = verified.json()["resetToken"]
+        with session() as db:
+            stored = db.scalar(select(PasswordResetToken))
+            self.assertIsNotNone(stored)
+            self.assertNotEqual(stored.token_hash, raw)
+            self.assertEqual(64, len(stored.token_hash))
+        return requested.json(), raw
+
+    def test_password_reset_replaces_password_and_revokes_sessions(self):
+        created = self._register_verified()
+        old_headers = {"Authorization": "Bearer " + created["token"]}
+        self.assertEqual(200, self.client.get("/v1/auth/me", headers=old_headers).status_code)
+        sent_before = len(self.codes)
+        _, reset_token = self._reset_to_token()
+        self.assertEqual(sent_before + 1, len(self.codes))
+        new_password = "replacement-password"
+        confirmed = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": new_password},
+        )
+        self.assertEqual(200, confirmed.status_code, confirmed.text)
+        self.assertEqual({"ok": True}, confirmed.json())
+        self.assertEqual(401, self.client.get("/v1/auth/me", headers=old_headers).status_code)
+        self.assertEqual(
+            401,
+            self.client.post(
+                "/v1/auth/login",
+                json={"email": self.email, "password": self.password},
+            ).status_code,
+        )
+        login = self.client.post(
+            "/v1/auth/login",
+            json={"email": self.email, "password": new_password},
+        )
+        self.assertEqual(200, login.status_code, login.text)
+        verified = self.client.post(
+            "/v1/auth/login/verify",
+            json={"challenge": login.json()["challenge"], "code": self.codes[-1]},
+        )
+        self.assertEqual(200, verified.status_code, verified.text)
+        reused = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "another-password-ok"},
+        )
+        self.assertEqual(401, reused.status_code, reused.text)
+        as_session = self.client.get(
+            "/v1/auth/me",
+            headers={"Authorization": "Bearer " + reset_token},
+        )
+        self.assertEqual(401, as_session.status_code)
+
+    def test_password_reset_unknown_email_matches_known_shape_and_sends_nothing(self):
+        self._register_verified()
+        known = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        unknown_email = f"missing-{secrets.token_hex(4)}@example.test"
+        before = len(self.codes)
+        unknown = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": unknown_email},
+        )
+        self.assertEqual(200, known.status_code, known.text)
+        self.assertEqual(200, unknown.status_code, unknown.text)
+        self.assertEqual(set(known.json()), set(unknown.json()))
+        self.assertEqual(known.json()["expiresIn"], unknown.json()["expiresIn"])
+        self.assertEqual(known.json()["resendAfter"], unknown.json()["resendAfter"])
+        self.assertEqual("RESET", known.json()["purpose"])
+        self.assertEqual("RESET", unknown.json()["purpose"])
+        self.assertEqual(before, len(self.codes))
+        self.assertNotIn(unknown_email, unknown.text)
+        missed = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": unknown.json()["challenge"], "code": "123456"},
+        )
+        self.assertEqual(401, missed.status_code, missed.text)
+        self.assertNotIn("resetToken", missed.json())
+
+    def test_password_reset_wrong_expired_and_locked_otp(self):
+        self._register_verified()
+        requested = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        challenge = requested.json()["challenge"]
+        wrong = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": challenge, "code": "000000"},
+        )
+        self.assertEqual(401, wrong.status_code, wrong.text)
+        with session() as db, db.begin():
+            row = db.scalar(
+                select(UserAuthChallenge).where(UserAuthChallenge.challenge == challenge)
+            )
+            row.sent_at = now() - timedelta(minutes=10)
+            row.expires_at = now() - timedelta(seconds=1)
+        expired = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": challenge, "code": self.codes[-1]},
+        )
+        self.assertEqual(401, expired.status_code, expired.text)
+        again = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        fresh = again.json()["challenge"]
+        for _ in range(5):
+            self.assertEqual(
+                401,
+                self.client.post(
+                    "/v1/auth/password-reset/verify",
+                    json={"challenge": fresh, "code": "111111"},
+                ).status_code,
+            )
+        locked = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": fresh, "code": self.codes[-1]},
+        )
+        self.assertEqual(429, locked.status_code, locked.text)
+
+    def test_password_reset_otp_cannot_login_and_new_request_kills_token(self):
+        self._register_verified()
+        requested = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(200, requested.status_code, requested.text)
+        login_with_reset_otp = self.client.post(
+            "/v1/auth/login/verify",
+            json={
+                "challenge": requested.json()["challenge"],
+                "code": self.codes[-1],
+            },
+        )
+        self.assertEqual(401, login_with_reset_otp.status_code, login_with_reset_otp.text)
+        self.assertNotIn("token", login_with_reset_otp.json())
+        verified = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={
+                "challenge": requested.json()["challenge"],
+                "code": self.codes[-1],
+            },
+        )
+        self.assertEqual(200, verified.status_code, verified.text)
+        reset_token = verified.json()["resetToken"]
+        with session() as db, db.begin():
+            row = db.scalar(
+                select(UserAuthChallenge).where(
+                    UserAuthChallenge.email == self.email,
+                    UserAuthChallenge.purpose == "RESET",
+                )
+            )
+            row.sent_at = now() - timedelta(minutes=10)
+        again = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(200, again.status_code, again.text)
+        stale = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "replacement-password"},
+        )
+        self.assertEqual(401, stale.status_code, stale.text)
+        with session() as db:
+            row = db.scalar(
+                select(PasswordResetToken).where(PasswordResetToken.token_hash != "")
+            )
+            self.assertIsNotNone(row.used_at)
+            self.assertNotEqual(row.token_hash, reset_token)
+
+    def test_password_reset_confirm_rejects_short_password_without_consuming_token(self):
+        self._register_verified()
+        _, reset_token = self._reset_to_token()
+        short = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "short"},
+        )
+        self.assertEqual(422, short.status_code, short.text)
+        confirmed = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "replacement-password"},
+        )
+        self.assertEqual(200, confirmed.status_code, confirmed.text)
+
+    def test_password_reset_second_confirm_loses_the_race(self):
+        self._register_verified()
+        _, reset_token = self._reset_to_token()
+        first = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "replacement-password"},
+        )
+        second = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "replacement-password"},
+        )
+        self.assertEqual(200, first.status_code, first.text)
+        self.assertEqual(401, second.status_code, second.text)
+        with session() as db:
+            rows = list(db.scalars(select(PasswordResetToken)))
+            self.assertEqual(1, len(rows))
+            self.assertIsNotNone(rows[0].used_at)
+
+    def test_password_reset_resend_limit_is_shared(self):
+        self._register_verified()
+        first = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(200, first.status_code, first.text)
+        again = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(429, again.status_code, again.text)
+        unknown = f"missing-{secrets.token_hex(4)}@example.test"
+        self.assertEqual(
+            200,
+            self.client.post(
+                "/v1/auth/password-reset/request",
+                json={"email": unknown},
+            ).status_code,
+        )
+        limited = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": unknown},
+        )
+        self.assertEqual(429, limited.status_code, limited.text)
+        self.assertEqual(again.json()["detail"], limited.json()["detail"])
+
+    def test_password_reset_does_not_unlock_disabled_account(self):
+        created = self._register_verified()
+        with session() as db, db.begin():
+            account = db.get(Account, created["accountId"])
+            account.account_status = "DISABLED"
+            previous_hash = account.password_hash
+        before = len(self.codes)
+        requested = self.client.post(
+            "/v1/auth/password-reset/request",
+            json={"email": self.email},
+        )
+        self.assertEqual(200, requested.status_code, requested.text)
+        self.assertEqual(before, len(self.codes))
+        self.assertNotIn("DISABLED", requested.text)
+        missed = self.client.post(
+            "/v1/auth/password-reset/verify",
+            json={"challenge": requested.json()["challenge"], "code": "123456"},
+        )
+        self.assertEqual(401, missed.status_code, missed.text)
+        self.assertNotIn("resetToken", missed.json())
+        with session() as db:
+            account = db.get(Account, created["accountId"])
+            self.assertEqual("DISABLED", account.account_status)
+            self.assertEqual(previous_hash, account.password_hash)
+        self.assertEqual(
+            403,
+            self.client.post(
+                "/v1/auth/login",
+                json={"email": self.email, "password": self.password},
+            ).status_code,
+        )
+
+    def test_password_reset_unknown_uses_delivery_slot_not_send(self):
+        self._register_verified()
+        calls = {"send": 0, "reserve": 0}
+
+        def send(email, code, **kwargs):
+            calls["send"] += 1
+            time.sleep(0.05)
+            self.codes.append(code)
+
+        def reserve():
+            calls["reserve"] += 1
+            time.sleep(0.05)
+
+        with (
+            patch("user_auth.send_otp_email", side_effect=send),
+            patch("user_auth.reserve_delivery_slot", side_effect=reserve),
+        ):
+            started = time.perf_counter()
+            known = self.client.post(
+                "/v1/auth/password-reset/request",
+                json={"email": self.email},
+            )
+            known_elapsed = time.perf_counter() - started
+            unknown_email = f"missing-{secrets.token_hex(4)}@example.test"
+            started = time.perf_counter()
+            unknown = self.client.post(
+                "/v1/auth/password-reset/request",
+                json={"email": unknown_email},
+            )
+            unknown_elapsed = time.perf_counter() - started
+        self.assertEqual(200, known.status_code, known.text)
+        self.assertEqual(200, unknown.status_code, unknown.text)
+        self.assertEqual(1, calls["send"])
+        self.assertEqual(1, calls["reserve"])
+        self.assertLess(abs(known_elapsed - unknown_elapsed), 0.15)
+
+    def test_password_reset_confirm_is_single_winner(self):
+        self._register_verified()
+        _, reset_token = self._reset_to_token()
+        barrier = threading.Barrier(2)
+        outcomes = []
+
+        def confirm():
+            barrier.wait(timeout=5)
+            response = self.client.post(
+                "/v1/auth/password-reset/confirm",
+                json={"resetToken": reset_token, "password": "replacement-password"},
+            )
+            outcomes.append(response.status_code)
+
+        threads = [threading.Thread(target=confirm) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertEqual(sorted(outcomes), [200, 401])
+        login = self.client.post(
+            "/v1/auth/login",
+            json={"email": self.email, "password": "replacement-password"},
+        )
+        self.assertEqual(200, login.status_code, login.text)
 
 
 if __name__ == "__main__":

@@ -84,7 +84,7 @@ class UserAuthChallenge(Base):
     __tablename__ = "user_auth_challenges"
     __table_args__ = (
         CheckConstraint(
-            "purpose IN ('REGISTER', 'LOGIN')",
+            "purpose IN ('REGISTER', 'LOGIN', 'RESET')",
             name="ck_user_auth_challenges_purpose",
         ),
         CheckConstraint(

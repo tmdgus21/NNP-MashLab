@@ -10,6 +10,9 @@ import com.potatomeet.app.data.remote.dto.DeleteAccountRequest
 import com.potatomeet.app.data.remote.dto.LoginRequest
 import com.potatomeet.app.data.remote.dto.MeResponse
 import com.potatomeet.app.data.remote.dto.NicknamePatchRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetConfirmRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetRequest
+import com.potatomeet.app.data.remote.dto.PasswordResetVerifyResponse
 import com.potatomeet.app.data.remote.dto.RegisterRequest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,6 +41,18 @@ interface AuthRepository {
         challenge: String,
         code: String,
     ): AuthTokenResponse
+
+    suspend fun requestPasswordReset(email: String): AuthChallengeResponse
+
+    suspend fun verifyPasswordReset(
+        challenge: String,
+        code: String,
+    ): PasswordResetVerifyResponse
+
+    suspend fun confirmPasswordReset(
+        resetToken: String,
+        password: String,
+    )
 
     suspend fun me(): MeResponse
 
@@ -104,6 +119,24 @@ class AuthRepositoryImpl
                 return res.copy(nickname = me.nickname)
             }
             return res
+        }
+
+        override suspend fun requestPasswordReset(email: String): AuthChallengeResponse =
+            api.requestPasswordReset(PasswordResetRequest(email = email))
+
+        override suspend fun verifyPasswordReset(
+            challenge: String,
+            code: String,
+        ): PasswordResetVerifyResponse =
+            api.verifyPasswordReset(AuthVerifyRequest(challenge = challenge, code = code))
+
+        override suspend fun confirmPasswordReset(
+            resetToken: String,
+            password: String,
+        ) {
+            api.confirmPasswordReset(
+                PasswordResetConfirmRequest(resetToken = resetToken, password = password),
+            )
         }
 
         override suspend fun me(): MeResponse {

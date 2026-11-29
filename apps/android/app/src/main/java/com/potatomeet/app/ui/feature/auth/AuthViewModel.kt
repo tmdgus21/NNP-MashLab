@@ -2,8 +2,10 @@ package com.potatomeet.app.ui.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.potatomeet.app.domain.usecase.ConfirmPasswordResetUseCase
 import com.potatomeet.app.domain.usecase.DeleteAccountUseCase
 import com.potatomeet.app.domain.usecase.LogoutUseCase
+import com.potatomeet.app.domain.usecase.RequestPasswordResetUseCase
 import com.potatomeet.app.domain.usecase.ResendLoginOtpUseCase
 import com.potatomeet.app.domain.usecase.ResendRegisterOtpUseCase
 import com.potatomeet.app.domain.usecase.RestoreSessionUseCase
@@ -11,6 +13,7 @@ import com.potatomeet.app.domain.usecase.StartLoginUseCase
 import com.potatomeet.app.domain.usecase.StartRegisterUseCase
 import com.potatomeet.app.domain.usecase.UpdateNicknameUseCase
 import com.potatomeet.app.domain.usecase.VerifyLoginUseCase
+import com.potatomeet.app.domain.usecase.VerifyPasswordResetUseCase
 import com.potatomeet.app.domain.usecase.VerifyRegisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +28,8 @@ import javax.inject.Inject
 
 sealed interface AuthEvent {
     data class Toast(val message: String) : AuthEvent
+
+    data object PasswordResetCompleted : AuthEvent
 }
 
 @HiltViewModel
@@ -41,6 +46,9 @@ class AuthViewModel
         private val updateNicknameUseCase: UpdateNicknameUseCase,
         private val logoutUseCase: LogoutUseCase,
         private val deleteAccountUseCase: DeleteAccountUseCase,
+        private val requestPasswordResetUseCase: RequestPasswordResetUseCase,
+        private val verifyPasswordResetUseCase: VerifyPasswordResetUseCase,
+        private val confirmPasswordResetUseCase: ConfirmPasswordResetUseCase,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(AuthUiState())
         val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -140,6 +148,7 @@ class AuthViewModel
             val state = _uiState.value
             val challenge = state.pendingChallenge ?: return
             val purpose = state.otpPurpose ?: return
+            if (purpose != "LOGIN" && purpose != "REGISTER") return
             viewModelScope.launch {
                 val loadingUpdate =
                     if (purpose == "LOGIN") {
@@ -191,6 +200,7 @@ class AuthViewModel
             val state = _uiState.value
             val challenge = state.pendingChallenge ?: return
             val purpose = state.otpPurpose ?: return
+            if (purpose != "LOGIN" && purpose != "REGISTER") return
             viewModelScope.launch {
                 val result =
                     if (purpose == "LOGIN") {
@@ -271,5 +281,96 @@ class AuthViewModel
 
         fun clearError() {
             _uiState.update { it.copy(errorMessage = null) }
+        }
+
+        fun requestPasswordReset(email: String) {
+            if (_uiState.value.resetLoading) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(resetLoading = true, errorMessage = null) }
+                requestPasswordResetUseCase(email)
+                    .onSuccess { challenge ->
+                        _uiState.update {
+                            it.copy(
+                                resetLoading = false,
+                                otpPurpose = "RESET",
+                                pendingChallenge = challenge.challenge,
+                                pendingEmail = email.trim(),
+                                resendAfterSec = challenge.resendAfter,
+                                resetToken = null,
+                            )
+                        }
+                        _events.tryEmit(AuthEvent.Toast("인증코드를 이메일로 보냈습니다."))
+                    }.onFailure { e ->
+                        val msg = e.message ?: "인증코드 요청에 실패했습니다."
+                        _uiState.update { it.copy(resetLoading = false, errorMessage = msg) }
+                        _events.tryEmit(AuthEvent.Toast(msg))
+                    }
+            }
+        }
+
+        fun verifyPasswordReset(code: String) {
+            val state = _uiState.value
+            val challenge = state.pendingChallenge ?: return
+            if (state.otpPurpose != "RESET" || state.resetLoading) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(resetLoading = true, errorMessage = null) }
+                verifyPasswordResetUseCase(challenge, code)
+                    .onSuccess { issued ->
+                        _uiState.update {
+                            it.copy(
+                                resetLoading = false,
+                                resetToken = issued.resetToken,
+                                pendingChallenge = null,
+                                errorMessage = null,
+                            )
+                        }
+                    }.onFailure { e ->
+                        val msg = e.message ?: "인증에 실패했습니다."
+                        _uiState.update { it.copy(resetLoading = false, errorMessage = msg) }
+                        _events.tryEmit(AuthEvent.Toast(msg))
+                    }
+            }
+        }
+
+        fun confirmPasswordReset(
+            password: String,
+            passwordConfirm: String,
+        ) {
+            val token = _uiState.value.resetToken ?: return
+            if (_uiState.value.resetLoading) return
+            viewModelScope.launch {
+                _uiState.update { it.copy(resetLoading = true, errorMessage = null) }
+                confirmPasswordResetUseCase(token, password, passwordConfirm)
+                    .onSuccess {
+                        _uiState.update {
+                            it.copy(
+                                resetLoading = false,
+                                resetToken = null,
+                                otpPurpose = null,
+                                pendingChallenge = null,
+                                pendingEmail = null,
+                                errorMessage = null,
+                            )
+                        }
+                        _events.tryEmit(AuthEvent.PasswordResetCompleted)
+                    }.onFailure { e ->
+                        val msg = e.message ?: "비밀번호 변경에 실패했습니다."
+                        _uiState.update { it.copy(resetLoading = false, errorMessage = msg) }
+                        _events.tryEmit(AuthEvent.Toast(msg))
+                    }
+            }
+        }
+
+        fun clearPasswordReset() {
+            _uiState.update {
+                it.copy(
+                    resetLoading = false,
+                    resetToken = null,
+                    otpPurpose = null,
+                    pendingChallenge = null,
+                    pendingEmail = null,
+                    errorMessage = null,
+                )
+            }
         }
     }

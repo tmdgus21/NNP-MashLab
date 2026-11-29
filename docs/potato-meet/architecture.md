@@ -59,6 +59,9 @@ server-api/
 | `POST /v1/auth/login` | 비밀번호 검증 → OTP challenge (토큰 없음) | 공개 | R1 | P1 |
 | `POST /v1/auth/login/verify` · `resend` | OTP 검증 후 토큰 / 재발송 | challenge | R1 | P1 |
 | `GET /v1/auth/me` · `POST /v1/auth/logout` | 세션 조회·폐기 | Bearer | R1 | P1 |
+| `POST /v1/auth/password-reset/request` | `{email}` → OTP challenge. 가입 이메일이면 발송, 아니면 같은 모양의 challenge만 만들고 메일은 보내지 않는다. 없는 주소도 SMTP 로그인은 한다. 새 OTP는 이전 RESET challenge와 미사용 재설정 토큰을 무효화. 재발송 60초·시간당 10회 | 공개 | R1 | P1 |
+| `POST /v1/auth/password-reset/verify` | `{challenge, code}` → `{resetToken, expiresIn:600}`. purpose `RESET`만. 로그인 세션을 만들지 않는다 | challenge | R1 | P1 |
+| `POST /v1/auth/password-reset/confirm` | `{resetToken, password}` 비밀번호 해시 변경 + 토큰 소비 + 해당 계정 세션 전부 `revoked_at`. 한 트랜잭션. 토큰 재사용 401. 12자 미만 422 | 재설정 토큰 | R1 | P1 |
 | `GET /v1/meetings` | 내 모임 목록 | 로그인 | R2·R3 | P2 |
 | `POST /v1/meetings` | 생성 `{title, nickname, selectedDates[]}` 우선(또는 하위호환 `startDate`+`endDate`). 둘 다 보내면 422. 모임 길이 없음. 날짜: 오늘~오늘+1개월(KST). `meeting_settings.selectedDates` 저장, `starts_at`/`ends_at`=min/max | 로그인 | R2 | P3 |
 | `GET /v1/time` | 서버 시각 `{serverTime, timezone:"Asia/Seoul", maxEndDate}` — 앱 날짜 선택기 기준 | – | R2 | P3 |
