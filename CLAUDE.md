@@ -3,7 +3,7 @@
 > 매 세션 자동으로 읽힌다. 프로젝트가 무엇인지, 어떤 규칙이 있는지, 모르면 어디를 봐야 하는지를 담는다.
 
 ## 1. 지금 하는 일
-기존 "조건부 OK"(React Native + CP-SAT 역할 배정) 앱을 **완전히 갈아엎고**, 새 Kotlin Android 앱 **Potato Meet**을 만든다.
+앱은 `apps/android`의 Kotlin **Potato Meet**만 둔다. React Native 앱과 CP-SAT 역할 배정은 저장소에서 제거했다.
 여러 사람이 모임 날짜 범위 안에서 가능한 시간을 입력하면, 최다 참여 가능 인원 기준으로 요일·시간을 추천하고,
 후보가 2개 이상이면 중복 투표, 1개면 자동 확정한다.
 
@@ -33,7 +33,7 @@
 | `server-api/migrations_v21/versions/` | v21 체인 (head `20261101_0004`) | 새 리비전만 추가, 기존 파일 수정 금지 |
 | `server-api/db_v21/` 나머지, `user_auth.py`, `database.py` | 재사용 (계정·모임·멤버·가용 시간) | 수정은 승인 후 |
 | `server-api/migrations/`, `alembic.ini`, `alembic.local.ini` | v1 레거시 (ok_*) | **건드리지 않음, 실행하지 않음** |
-| `apps/mobile/`, `workflow.py`, `optimizer.py`, `ai_conditions.py` | 기존 앱·API | 새 앱 완성 후 제거 예정. 그 전엔 수정하지 않음 |
+| `server-api/workflow.py` | Q13 기존 모임 조회·방장 삭제 | 역할 배정 API·솔버·RN 앱은 제거됨. 테이블과 Alembic 파일은 유지 |
 | `infra/`, `docker-compose*.yml`, `.github/`, `Dockerfile` | 운영 환경 | 변경은 승인 필수 (훅이 확인 요청) |
 | `ops-dashboard/`, `server-api/admin/` | 운영 관리 도구 | 범위 밖 |
 

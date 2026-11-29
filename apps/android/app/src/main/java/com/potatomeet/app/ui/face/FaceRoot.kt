@@ -25,6 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.potatomeet.app.core.TimeFmt
+import com.potatomeet.app.ui.face.components.rememberAiClock
+import com.potatomeet.app.ui.face.components.rememberGraceRemainingMillis
+import com.potatomeet.app.ui.feature.meeting.SchedulePhase
+import kotlinx.coroutines.delay
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.ui.face.screens.AiResultScreen
 import com.potatomeet.app.ui.face.screens.CreateRoomScreen
@@ -34,7 +38,10 @@ import com.potatomeet.app.core.InviteLinkParser
 import com.potatomeet.app.ui.face.screens.HomeScreen
 import com.potatomeet.app.ui.face.screens.InviteConfirmScreen
 import com.potatomeet.app.ui.face.screens.LoginScreen
+import com.potatomeet.app.ui.face.screens.PasswordResetScreen
 import com.potatomeet.app.ui.face.screens.MyPageScreen
+import com.potatomeet.app.ui.face.screens.PotatoDrawDialog
+import com.potatomeet.app.ui.feature.meeting.PotatoDrawViewModel
 import com.potatomeet.app.ui.face.screens.ResultScreen
 import com.potatomeet.app.ui.face.screens.RoomDetailScreen
 import com.potatomeet.app.ui.face.screens.SignUpScreen
@@ -73,6 +80,65 @@ fun FaceRoot(
     val detailAppointment = remember { mutableStateOf<Appointment?>(null) }
 
     val appointmentsList = meetingState.meetings.map { it.toAppointment() }
+    val graceUntil = meetingState.collection?.graceUntil
+    val collectionServerTime = meetingState.collection?.serverTime
+    val graceRemaining =
+        rememberGraceRemainingMillis(
+            graceUntil,
+            collectionServerTime,
+            meetingState.collectionObservedAtMillis,
+        )
+    val graceLeft = graceRemaining?.takeIf { it > 0L }
+    val waitingForClose =
+        SchedulePhase.isCoordinating(
+            meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
+            collectionStatus = meetingState.collection?.status,
+            graceUntilPresent = !graceUntil.isNullOrBlank(),
+            graceRemainingMillis = graceRemaining,
+            candidateCount = meetingState.candidates.size,
+        )
+    val phaseTicking =
+        waitingForClose ||
+            (meetingState.candidates.isNotEmpty() && meetingState.aiSummary.isNullOrBlank())
+    val phaseNow = rememberAiClock(phaseTicking)
+    val coordinating =
+        SchedulePhase.isCoordinationVisible(
+            meetingState.coordinationWaitStartedAtMillis,
+            phaseNow,
+        )
+    val aiComparing =
+        SchedulePhase.isAiComparing(
+            meetingState.aiWaitStartedAtMillis,
+            phaseNow,
+            meetingState.aiSummary,
+            meetingState.candidates.size,
+        )
+    LaunchedEffect(waitingForClose) {
+        meetingViewModel.noteCoordinationWait(waitingForClose)
+    }
+    LaunchedEffect(graceUntil, waitingForClose) {
+        if (graceUntil.isNullOrBlank() || !waitingForClose) return@LaunchedEffect
+        while (true) {
+            val state = meetingViewModel.uiState.value
+            val stillWaiting =
+                SchedulePhase.isCoordinating(
+                    meetingStatus = state.activeMeeting?.status.orEmpty(),
+                    collectionStatus = state.collection?.status,
+                    graceUntilPresent = state.collection?.graceUntil == graceUntil,
+                    graceRemainingMillis = 0L,
+                    candidateCount = state.candidates.size,
+                )
+            if (!stillWaiting) return@LaunchedEffect
+            val started = state.coordinationWaitStartedAtMillis
+            if (started != null &&
+                System.currentTimeMillis() - started >= SchedulePhase.COORDINATION_WAIT_MS
+            ) {
+                return@LaunchedEffect
+            }
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
 
     fun goInviteConfirm(code: String) {
         pendingInviteCode.value = code
@@ -93,6 +159,10 @@ fun FaceRoot(
         authViewModel.events.collect { event ->
             when (event) {
                 is AuthEvent.Toast -> Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                AuthEvent.PasswordResetCompleted -> {
+                    Toast.makeText(context, "비밀번호를 변경했습니다. 다시 로그인해 주세요.", Toast.LENGTH_SHORT).show()
+                    currentScreen.value = "login"
+                }
             }
         }
     }
@@ -138,7 +208,7 @@ fun FaceRoot(
             }
             meetingViewModel.refreshList()
             meetingViewModel.loadServerBounds()
-        } else if (currentScreen.value !in setOf("login", "signup")) {
+        } else if (currentScreen.value !in setOf("login", "signup", "password_reset")) {
             meetingViewModel.clearActive()
             // Keep pendingInviteCode so login/OTP can return to invite confirm.
             currentScreen.value = "login"
@@ -150,6 +220,10 @@ fun FaceRoot(
     BackHandler(enabled = currentScreen.value != "login") {
         when (currentScreen.value) {
             "signup" -> currentScreen.value = "login"
+            "password_reset" -> {
+                authViewModel.clearPasswordReset()
+                currentScreen.value = "login"
+            }
             "invite_confirm" -> {
                 pendingInviteCode.value = null
                 currentScreen.value = if (authState.isLoggedIn) "home" else "login"
@@ -185,6 +259,28 @@ fun FaceRoot(
                     onSignUpClick = {
                         authViewModel.clearPendingOtp()
                         currentScreen.value = "signup"
+                    },
+                    onPasswordResetClick = {
+                        authViewModel.clearPasswordReset()
+                        currentScreen.value = "password_reset"
+                    },
+                )
+            }
+            currentScreen.value == "password_reset" -> {
+                PasswordResetScreen(
+                    isLoading = authState.resetLoading,
+                    otpPending = authState.otpPurpose == "RESET" && authState.pendingChallenge != null,
+                    passwordStep = !authState.resetToken.isNullOrBlank(),
+                    serverError = authState.errorMessage,
+                    onRequestOtp = { email -> authViewModel.requestPasswordReset(email) },
+                    onVerifyOtp = { code -> authViewModel.verifyPasswordReset(code) },
+                    onResendOtp = { email -> authViewModel.requestPasswordReset(email) },
+                    onConfirm = { password, confirm ->
+                        authViewModel.confirmPasswordReset(password, confirm)
+                    },
+                    onBackClick = {
+                        authViewModel.clearPasswordReset()
+                        currentScreen.value = "login"
                     },
                 )
             }
@@ -245,7 +341,7 @@ fun FaceRoot(
                     "result",
                 )
             -> {
-                // Dump navigates Home ↔ Friends/My via header links (no bottom bar).
+                // Home header links to My. Friends has no home entry. No bottom bar.
                 Scaffold(
                     containerColor = Color(0xFFFFFCF3),
                 ) { innerPadding ->
@@ -253,9 +349,7 @@ fun FaceRoot(
                         when (currentScreen.value) {
                             "home" -> {
                                 HomeScreen(
-                                    nickname = loggedInNickname.value,
                                     appointmentsList = appointmentsList,
-                                    onLogoutClick = { authViewModel.logout() },
                                     onCreateAppointmentClick = {
                                         meetingViewModel.clearActive()
                                         roomTitle.value = ""
@@ -277,7 +371,6 @@ fun FaceRoot(
                                         }
                                         currentScreen.value = "room_detail"
                                     },
-                                    onFriendsClick = { currentScreen.value = "friends" },
                                     onMyPageClick = { currentScreen.value = "mypage" },
                                     onJoinClick = { code ->
                                         meetingViewModel.joinMeeting(code)
@@ -363,6 +456,8 @@ fun FaceRoot(
                                         appointment = merged,
                                         mySubmitted = col?.mySubmitted == true,
                                         myAvailableLines = unavailableLines,
+                                        graceRemainingMillis = graceLeft,
+                                        coordinating = coordinating,
                                         onBackClick = { currentScreen.value = "home" },
                                         onEditAvailabilityClick = {
                                             currentScreen.value = "edit_unavailable"
@@ -438,6 +533,7 @@ fun FaceRoot(
                                     unavailableSlots = localUnavailable.toList(),
                                     scopeStartsAt = scopeStartsAt,
                                     scopeEndsAt = scopeEndsAt,
+                                    graceRemainingMillis = graceLeft,
                                     saving = meetingState.mutating,
                                     onToggleSlot = { slot ->
                                         if (meetingState.mutating) return@EditUnavailableScreen
@@ -548,6 +644,8 @@ fun FaceRoot(
                                             "FAILED" -> "조율 가능한 후보가 없습니다."
                                             else -> "아직 조율 후보가 없습니다."
                                         },
+                                    coordinating = coordinating,
+                                    aiComparing = aiComparing,
                                     isLoading = meetingState.mutating || meetingState.loading,
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onConfirmFinal = {
@@ -600,6 +698,24 @@ fun FaceRoot(
                             "result" -> {
                                 val result = meetingState.result
                                 val cand = result?.candidate
+                                val meeting = meetingState.activeMeeting
+                                var drawing by androidx.compose.runtime.saveable.rememberSaveable(meeting?.id) { mutableStateOf(false) }
+                                if (drawing && meeting != null && meeting.status == "CONFIRMED") {
+                                    val drawModel: PotatoDrawViewModel = hiltViewModel(key = "potato-draw-" + meeting.id)
+                                    val game by drawModel.state.collectAsStateWithLifecycle()
+                                    LaunchedEffect(meeting.id, meeting.revision) { drawModel.refresh(meeting.id) }
+                                    PotatoDrawDialog(
+                                        members = meeting.members,
+                                        myMemberId = meeting.myMemberId,
+                                        draw = game.draw,
+                                        loading = game.loading,
+                                        submitting = game.submitting,
+                                        error = game.error,
+                                        onRetry = { drawModel.refresh(meeting.id) },
+                                        onDraw = { ids, labels -> drawModel.submit(meeting.id, ids, labels) },
+                                        onDismiss = { drawing = false },
+                                    )
+                                }
                                 ResultScreen(
                                     title = meetingState.activeMeeting?.title ?: "확정된 모임",
                                     timeText =
@@ -619,6 +735,7 @@ fun FaceRoot(
                                             ?.joinToString(", ") { it.nickname }
                                             ?: "-",
                                     tieBroken = result?.tieBroken == true,
+                                    onPotatoDrawClick = if (meeting?.status == "CONFIRMED") ({ drawing = true }) else null,
                                     onBackClick = { currentScreen.value = "home" },
                                     onHomeClick = {
                                         meetingViewModel.refreshList()

@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.sp
 import com.potatomeet.app.ui.face.Appointment
 import com.potatomeet.app.ui.face.AvailabilityConverter
 import com.potatomeet.app.ui.face.components.CalendarCutoutCard
+import com.potatomeet.app.ui.face.components.GraceCountdownCard
 import com.potatomeet.app.ui.face.components.TopLogoHeader
+import com.potatomeet.app.ui.face.components.WaitStatusCard
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -48,6 +50,8 @@ fun RoomDetailScreen(
     appointment: Appointment,
     mySubmitted: Boolean = false,
     myAvailableLines: List<AvailabilityConverter.DisplayLine> = emptyList(),
+    graceRemainingMillis: Long? = null,
+    coordinating: Boolean = false,
     onBackClick: () -> Unit,
     onEditAvailabilityClick: () -> Unit,
     onAiResultClick: () -> Unit,
@@ -103,12 +107,13 @@ fun RoomDetailScreen(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF333333),
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = appointment.status.ifBlank { appointment.category }.ifBlank { "입력 중" },
-                        fontSize = 13.sp,
-                        color = Color(0xFF666666),
-                    )
+                    if (graceRemainingMillis != null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        GraceCountdownCard(graceRemainingMillis)
+                    } else if (coordinating) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        WaitStatusCard("최적의 일정을 찾고 있습니다.")
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Box(
@@ -310,7 +315,7 @@ fun RoomDetailScreen(
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         Text(
-                            text = "불가 시간 수정 (30분 단위 시간표)",
+                            text = "불가 시간 수정",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

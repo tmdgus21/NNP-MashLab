@@ -33,6 +33,7 @@ fun ResultScreen(
     tieBroken: Boolean,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit,
+    onPotatoDrawClick: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -85,6 +86,17 @@ fun ResultScreen(
                     }
                 }
             }
+            onPotatoDrawClick?.let { open ->
+                Button(
+                    onClick = open,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).height(52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5A412D)),
+                    shape = RoundedCornerShape(26.dp),
+                ) {
+                    Text("감자 뽑기", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
         }
 
         Box(

@@ -4,13 +4,13 @@ Never set ADMIN_PG_TESTS against a shared or production database.
 import os, unittest, secrets
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 from database import initialize, engine, session, Room, now
 from admin.models import CycleArchive
 from admin.lifecycle import extend, expire
-from main import app
 from unittest.mock import patch
+from workflow import new_meeting
+from workflow_models import CreateMeeting
 
 @unittest.skipUnless(os.getenv('ADMIN_PG_TESTS')=='1','isolated local PostgreSQL required')
 class PostgresConcurrency(unittest.TestCase):
@@ -18,10 +18,10 @@ class PostgresConcurrency(unittest.TestCase):
   self.assertEqual(engine().dialect.name,'postgresql')
   with patch.dict(os.environ,{'ADMIN_ENABLED':'1'}):
    initialize()
-   with TestClient(app) as client:
-    day=(now()+timedelta(days=3)).date().isoformat()
-    r=client.post('/v1/meetings',json={'name':'동시성 테스트','title':'격리 DB 테스트','dates':[day],'roles':['진행'],'duration':30,'windowStart':540,'windowEnd':600})
-    self.assertEqual(r.status_code,201,r.text);rid=r.json()['meeting']['id'];revision=r.json()['meeting']['revision']
+   day=(now()+timedelta(days=3)).date().isoformat()
+   with session() as db, db.begin():
+    created=new_meeting(db, CreateMeeting.model_validate({'name':'동시성 테스트','title':'격리 DB 테스트','dates':[day],'roles':['진행'],'duration':30,'windowStart':540,'windowEnd':600}))
+   rid=created['meeting']['id'];revision=created['meeting']['revision']
    key=secrets.token_hex(20);new_day=(now()+timedelta(days=5)).date().isoformat()
    def work(_):
     with session() as db,db.begin():

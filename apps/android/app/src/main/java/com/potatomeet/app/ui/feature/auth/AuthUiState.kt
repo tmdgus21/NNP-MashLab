@@ -8,6 +8,8 @@ data class AuthUiState(
     val nickname: String? = null,
     val loginLoading: Boolean = false,
     val registerLoading: Boolean = false,
+    val resetLoading: Boolean = false,
+    val resetToken: String? = null,
     val deletingAccount: Boolean = false,
     val otpPurpose: String? = null,
     val pendingChallenge: String? = null,

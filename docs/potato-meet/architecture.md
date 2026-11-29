@@ -18,13 +18,13 @@ https://oranganman.site ── Caddy ── server-api:8000 (FastAPI, Docker)
 ## 서버 (`server-api/`)
 ```
 server-api/
-├── main.py                       # 라우터 등록 (컷오버 때 workflow_router → schedule_router 교체)
+├── main.py                       # schedule_router 등록. 역할 배정 라우터는 마운트하지 않음
 ├── user_auth.py                  # /v1/auth register·login(+OTP verify/resend)·me·logout, account_from_authorization()
 ├── mail_otp.py                   # 공통 SMTP OTP 발송 (admin·user 공유, 원문 미로그)
 ├── database.py                   # 재사용: session(), engine
 ├── db_v21/models/schedule.py     # 신규 테이블 (data-model.md)
 ├── migrations_v21/versions/      # 신규 리비전 20261108_0005 ~
-├── schedule/                     # 신규 패키지 (workflow.py·optimizer.py·ai_conditions.py에 의존 금지)
+├── schedule/                     # 일정 조율. Q13 조회·삭제만 workflow.get_meeting/delete_meeting 호출
 │   ├── collection.py             # 입력 기간: 범위·제출 검증·힌트 집계·마감 판정 (순수 함수)
 │   ├── router.py                 # APIRouter(prefix="/v1")
 │   ├── schemas.py                # Pydantic (extra="forbid", camelCase 응답)
@@ -59,6 +59,9 @@ server-api/
 | `POST /v1/auth/login` | 비밀번호 검증 → OTP challenge (토큰 없음) | 공개 | R1 | P1 |
 | `POST /v1/auth/login/verify` · `resend` | OTP 검증 후 토큰 / 재발송 | challenge | R1 | P1 |
 | `GET /v1/auth/me` · `POST /v1/auth/logout` | 세션 조회·폐기 | Bearer | R1 | P1 |
+| `POST /v1/auth/password-reset/request` | `{email}` → OTP challenge. 가입 이메일이면 발송, 아니면 같은 모양의 challenge만 만들고 메일은 보내지 않는다. 없는 주소도 SMTP 로그인은 한다. 새 OTP는 이전 RESET challenge와 미사용 재설정 토큰을 무효화. 재발송 60초·시간당 10회 | 공개 | R1 | P1 |
+| `POST /v1/auth/password-reset/verify` | `{challenge, code}` → `{resetToken, expiresIn:600}`. purpose `RESET`만. 로그인 세션을 만들지 않는다 | challenge | R1 | P1 |
+| `POST /v1/auth/password-reset/confirm` | `{resetToken, password}` 비밀번호 해시 변경 + 토큰 소비 + 해당 계정 세션 전부 `revoked_at`. 한 트랜잭션. 토큰 재사용 401. 12자 미만 422 | 재설정 토큰 | R1 | P1 |
 | `GET /v1/meetings` | 내 모임 목록 | 로그인 | R2·R3 | P2 |
 | `POST /v1/meetings` | 생성 `{title, nickname, selectedDates[]}` 우선(또는 하위호환 `startDate`+`endDate`). 둘 다 보내면 422. 모임 길이 없음. 날짜: 오늘~오늘+1개월(KST). `meeting_settings.selectedDates` 저장, `starts_at`/`ends_at`=min/max | 로그인 | R2 | P3 |
 | `GET /v1/time` | 서버 시각 `{serverTime, timezone:"Asia/Seoul", maxEndDate}` — 앱 날짜 선택기 기준 | – | R2 | P3 |
@@ -67,7 +70,7 @@ server-api/
 | `DELETE /v1/meetings/{id}` | 삭제 `{expectedRevision}` | **OWNER** | R8 | P4 |
 | `GET /v1/meetings/{id}/collection` | 현재 입력 기간: 범위, 마감 시각, 완료 k/N, `mySubmitted`, `myAvailable`(전체 불가능이면 [] + submitted true), **칸별 가능 인원 수(30분 단위, 멤버 식별자 없음)**, `graceUntil`, 재조정이면 **`nearMisses`(조금만 늘리면 되는 구간, 인원 수만)** | 멤버 | R4·R5 | P5 |
 | `PUT /v1/meetings/{id}/collections/{collectionId}/response` | 내 입력 제출·수정 `{available:[{start,end}], allUnavailable?}`. `available=[]` + `allUnavailable` 없음/false → 기존처럼 남은 scope 전체 가능. `allUnavailable=true` + `available=[]` → 전체 불가능(빈 ranges 저장). 둘 다 범위 있으면 422. `available` 최대 1000. 30분 경계. **처음** 전원 완료(≥2)로 전이될 때만 `grace_until=now+3분`. 유예 중 재제출은 내용만 저장·**유예 시각 유지**. 유예/`closes_at` 중 먼저 도래한 쪽으로 마감 → 완료자 ≥2면 조율 | 멤버, OPEN(유예 포함)·마감 전. 기존 앱 모임은 409 | R4·R5 | P5 |
-| `GET /v1/meetings/{id}/candidates` | 최신 후보(정렬: 인원 DESC→길이 DESC→시작 ASC) + **후보별 가능 멤버 닉네임** + 득표 수 + 마감 시각 + AI 요약 | 멤버 | R6·R7 | P6·P7 |
+| `GET /v1/meetings/{id}/candidates` | 최신 후보(정렬: 인원 DESC→길이 DESC→시작 ASC) + **후보별 가능 멤버 닉네임** + 득표 수 + 마감 시각 + AI 요약(`aiSummary`) + 후보별 장점·고려 사항(`aiComparison: [{sortOrder, pros[], cons[]}]`, 없으면 null) | 멤버 | R6·R7 | P6·P7 |
 | `PUT /v1/meetings/{id}/votes/me` | 중복 투표 `{candidateIds}` (빈 배열 = 빈 투표, 완료로 셈). 검증: 완료자만(403), 본인이 가능한 후보만(422), VOTING·마감 전(409) | 멤버(그 조율 완료자), VOTING | R7 | P7 |
 | `GET /v1/meetings/{id}/result` | 확정 결과 | 멤버 | R7 | P8 |
 | `GET /v1/meetings/{id}/events` | **실시간 이벤트 스트림 (SSE)** | 멤버 | R3~R7 | P4~P8 |
@@ -78,9 +81,11 @@ server-api/
 
 ## 부하 테스트 (Q36) — JMeter
 - 모임 인원 상한 `MAX_MEMBERS`는 **부하 테스트 결과로 정하는 설정값**(환경 변수). 결정 전에는 코드에 숫자를 박지 않는다
-- 시나리오(예정): 동시 로그인 / 모임 참여 / 입력 제출 동시 폭주(전원 완료 → 유예 → 조율) / SSE 동시 연결 수 / 투표 동시 제출 / 60초 주기 작업 중 요청
+- 시나리오 파일은 `tests/load/jmeter/`. 인증은 미리 받은 Bearer 토큰만 쓴다. 부하 루프에서 로그인·OTP 재발송은 하지 않는다
 - 대상: 로컬 또는 별도 스테이징. **운영 서버 대상 부하 테스트는 사용자 승인·실행**
-- JMeter 계획 파일(`tests/load/*.jmx`)은 저장소에 두되 운영 주소·계정을 넣지 않는다
+- 계획 파일에 운영 주소·계정·토큰을 넣지 않는다. 계정 CSV는 `users.example.csv`만 저장소에 둔다
+- 계정 준비 CLI는 `server-api/scripts/jmeter_accounts.py`. `jmeter-01`부터 `jmeter-50`까지 `@local.invalid`만 만들고, SMTP·OTP는 호출하지 않는다. 세션은 12시간이며 다시 발급하면 이전 테스트 세션을 끊는다. 운영 DB 이름이면 `--confirm-production` 없이는 실행하지 않는다
+- 삭제는 기록된 계정 ID와 그 이메일이 둘 다 맞을 때만 한다. 다른 계정이 들어 있는 모임이 있으면 아무것도 지우지 않는다. `--dry-run`은 대상만 출력한다
 
 에러 본문은 기존과 같이 `{"detail": ...}`. 401 미로그인 · 403 방장 아님/투표 대상자 아님 · 404 멤버 아님/없음 · 409 상태·revision 충돌(참여 잠금 포함) · 422 경계(30분)·범위·투표 후보 자격 위반 · 503 `AI_BUSY`.
 
@@ -155,5 +160,5 @@ apps/android/
 ## 컷오버 (기존 앱 → Potato Meet)
 1. `schedule` 라우터·테이블·앱을 `develop`에서 완성 (기존 `/v1/meetings` 경로와 겹치므로 main.py 등록은 마지막에)
 2. 한 번의 승인된 변경으로 main.py에서 `workflow_router` 제거 + `schedule_router` 등록. **기존 방 행은 유지**(Q13: 조회+방장 삭제만)
-3. 이후 `apps/mobile`, `workflow.py`, `optimizer.py`, `ai_conditions.py` 제거는 별도 승인(데이터 DROP 아님)
+3. 클라이언트는 `apps/android`만 둔다. React Native 트리와 역할 배정 솔버는 제거됨. 기존 방 행·테이블·Alembic 파일은 유지(Q13)
 4. 배포는 `deploy-handoff` 스킬 → 사용자가 main 병합

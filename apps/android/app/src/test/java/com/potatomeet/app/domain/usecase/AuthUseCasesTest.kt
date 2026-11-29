@@ -3,6 +3,7 @@ package com.potatomeet.app.domain.usecase
 import com.potatomeet.app.data.remote.dto.AuthChallengeResponse
 import com.potatomeet.app.data.remote.dto.AuthTokenResponse
 import com.potatomeet.app.data.remote.dto.MeResponse
+import com.potatomeet.app.data.remote.dto.PasswordResetVerifyResponse
 import com.potatomeet.app.data.repository.AuthRepository
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -153,6 +154,50 @@ class AuthUseCasesTest {
         }
 
     @Test
+    fun requestPasswordReset_rejectsInvalidEmail() =
+        runBlocking {
+            val result = RequestPasswordResetUseCase(FakeAuthRepository()).invoke("not-an-email")
+            assertTrue(result.isFailure)
+            assertEquals("유효한 이메일을 입력해 주세요.", result.exceptionOrNull()?.message)
+        }
+
+    @Test
+    fun confirmPasswordReset_rejectsMismatch() =
+        runBlocking {
+            val result =
+                ConfirmPasswordResetUseCase(FakeAuthRepository()).invoke(
+                    resetToken = "reset-token-value",
+                    password = "password123456",
+                    passwordConfirm = "password654321",
+                )
+            assertTrue(result.isFailure)
+            assertEquals("비밀번호가 일치하지 않습니다.", result.exceptionOrNull()?.message)
+        }
+
+    @Test
+    fun confirmPasswordReset_rejectsShortPassword() =
+        runBlocking {
+            val result =
+                ConfirmPasswordResetUseCase(FakeAuthRepository()).invoke(
+                    resetToken = "reset-token-value",
+                    password = "short",
+                    passwordConfirm = "short",
+                )
+            assertTrue(result.isFailure)
+            assertEquals("비밀번호는 12자 이상이어야 합니다.", result.exceptionOrNull()?.message)
+        }
+
+    @Test
+    fun verifyPasswordReset_returnsResetTokenWithoutSession() =
+        runBlocking {
+            val repo = FakeAuthRepository()
+            val result = VerifyPasswordResetUseCase(repo).invoke("chal-reset", "123456")
+            assertTrue(result.isSuccess)
+            assertEquals("reset-token-value", result.getOrNull()?.resetToken)
+            assertEquals(false, repo.hasSession())
+        }
+
+    @Test
     fun logout_delegates() =
         runBlocking {
             val repo = FakeAuthRepository(hasSessionFlag = true)
@@ -251,6 +296,25 @@ private class FakeAuthRepository(
         logoutCalled = true
         hasSessionFlag = false
     }
+
+    override suspend fun requestPasswordReset(email: String): AuthChallengeResponse =
+        AuthChallengeResponse(
+            challenge = "chal-reset",
+            expiresIn = 300,
+            resendAfter = 60,
+            purpose = "RESET",
+        )
+
+    override suspend fun verifyPasswordReset(
+        challenge: String,
+        code: String,
+    ): PasswordResetVerifyResponse =
+        PasswordResetVerifyResponse(resetToken = "reset-token-value", expiresIn = 600)
+
+    override suspend fun confirmPasswordReset(
+        resetToken: String,
+        password: String,
+    ) = Unit
 
     override suspend fun deleteAccount(password: String) {
         if (password.isBlank()) throw IllegalStateException("blank")

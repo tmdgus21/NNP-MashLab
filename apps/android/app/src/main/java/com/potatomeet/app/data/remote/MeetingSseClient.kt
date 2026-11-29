@@ -3,6 +3,7 @@ package com.potatomeet.app.data.remote
 import com.potatomeet.app.BuildConfig
 import com.potatomeet.app.core.TokenStore
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -38,6 +39,8 @@ class MeetingSseClient
                             backoffMs = 1_000L
                             emit(event)
                         }
+                    } catch (cancel: CancellationException) {
+                        throw cancel
                     } catch (_: Exception) {
                         // reconnect below
                     }
@@ -60,6 +63,14 @@ class MeetingSseClient
                 val factory = EventSources.createFactory(okHttpClient)
                 val listener =
                     object : EventSourceListener() {
+                        override fun onOpen(
+                            eventSource: EventSource,
+                            response: Response,
+                        ) {
+                            // The server does not replay events lost while disconnected.
+                            trySend(MeetingSseEvent(name = "connected", data = "open"))
+                        }
+
                         override fun onEvent(
                             eventSource: EventSource,
                             id: String?,

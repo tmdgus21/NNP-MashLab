@@ -44,8 +44,8 @@ case "$TOOL" in
         fi ;;
       infra/*|docker-compose*.yml|.github/*|server-api/Dockerfile|server-api/requirements*|prometheus.yml)
         ask "운영 환경 파일($REL) 변경입니다. 승인된 계획에 포함된 변경인가요?" ;;
-      apps/mobile/*|server-api/workflow.py|server-api/workflow_models.py|server-api/optimizer.py|server-api/ai_conditions.py|server-api/public_routes.py)
-        ask "기존 앱/API 파일($REL) 변경입니다. 컷오버 작업으로 승인되었나요?" ;;
+      server-api/workflow.py|server-api/workflow_models.py|server-api/public_routes.py)
+        ask "Q13·공개 라우트 파일($REL) 변경입니다. 승인된 계획에 포함되었나요?" ;;
       server-api/main.py|server-api/user_auth.py|server-api/database.py|server-api/models.py)
         ask "공용 서버 파일($REL) 변경입니다. 승인된 계획에 포함되었나요?" ;;
       server-api/db_v21/models/*)

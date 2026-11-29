@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -52,6 +52,7 @@ fun LoginScreen(
     onVerifyOtp: (code: String) -> Unit,
     onResendOtp: () -> Unit = {},
     onSignUpClick: () -> Unit,
+    onPasswordResetClick: () -> Unit = {},
 ) {
     var inputId by remember { mutableStateOf("") }
     var inputPw by remember { mutableStateOf("") }
@@ -124,14 +125,21 @@ fun LoginScreen(
             visualTransformation =
                 if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
-                Text(
-                    text = if (passwordVisible) "숨김" else "표시",
-                    fontSize = 12.sp,
-                    color = Color.Gray,
+                Icon(
+                    painter =
+                        painterResource(
+                            if (passwordVisible) {
+                                R.drawable.ic_visibility_off
+                            } else {
+                                R.drawable.ic_visibility
+                            },
+                        ),
+                    contentDescription = if (passwordVisible) "비밀번호 숨기기" else "비밀번호 표시",
+                    tint = Color.Gray,
                     modifier =
                         Modifier
-                            .clickable(enabled = !isLoading) { passwordVisible = !passwordVisible }
-                            .padding(8.dp),
+                            .size(22.dp)
+                            .clickable(enabled = !isLoading) { passwordVisible = !passwordVisible },
                 )
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -237,20 +245,34 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "계정이 없으신가요?", fontSize = 14.sp, color = Color(0xFF999999))
-            Spacer(modifier = Modifier.width(6.dp))
-            TextButton(
-                onClick = onSignUpClick,
-                enabled = !isLoading,
-                contentPadding = PaddingValues(0.dp),
-            ) {
-                Text(
-                    text = "회원가입",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFB300),
-                )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = "계정에 어려움이 있나요?", fontSize = 14.sp, color = Color(0xFF999999))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onSignUpClick,
+                    enabled = !isLoading,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = "회원가입",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFB300),
+                    )
+                }
+                Text(text = "|", fontSize = 14.sp, color = Color(0xFFCCCCCC))
+                TextButton(
+                    onClick = onPasswordResetClick,
+                    enabled = !isLoading,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = "비밀번호 찾기",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFB300),
+                    )
+                }
             }
         }
     }

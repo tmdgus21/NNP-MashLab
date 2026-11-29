@@ -2,18 +2,21 @@
 
 - 대상 DB: 운영 `potato_server_v2`, 로컬 `mashlab_v21`(docker-compose.local.yml), 테스트 `sqlite://`
 - 설정: `server-api/alembic.v21.ini` → `migrations_v21/`, 메타데이터 `db_v21.Base`
-- 현재 head(초안): `20261121_0007` (`down_revision=20261120_0006`). 형식 `YYYYMMDD_NNNN`.
+- 현재 head: `20261130_0009` (`down_revision=20261126_0008`). 형식 `YYYYMMDD_NNNN`.
 - v1(`migrations/`, ok_*)은 사용하지 않는다.
 - 변경은 반드시 `schema-change` 스킬.
 - 2026-11-17 2차: `db_v21/models/schedule.py` + Alembic `20261117_0005` **로컬 초안**. 운영 DB 적용·배포·`main` push는 별도 승인. SSE outbox·기존 테이블 DROP 없음.
 - GUEST-only 방장 삭제: `guest-owner-delete-analysis.md`. 1분 vs 30분: `slot-1min-vs-30min-analysis.md`.
 
-## 1. 재사용하는 v21 테이블 (구조 변경 없음)
+## 1. 재사용하는 v21 테이블
+
+`20261130_0009`는 `user_auth_challenges.purpose` CHECK에 `RESET`만 더한다. 컬럼·테이블은 추가하지 않았다.
 | 테이블 | Potato Meet에서의 의미 | 사용 컬럼 |
 |---|---|---|
 | `accounts` | 로그인 계정 (R1) | `account_type='USER'`, `login_email`, `password_hash`, **`nickname` VARCHAR(30) NOT NULL** (중복 허용, `20261121_0007`) |
 | `account_sessions` | Bearer 토큰 | `token_hash`, `expires_at`, `revoked_at` |
-| `user_auth_challenges` | USER 이메일 OTP (R1, `20261120_0006`) | `email`, `purpose` REGISTER\|LOGIN, `challenge` UNIQUE, `code_digest`(HMAC), `password_hash`(가입 대기), `expires_at`, `sent_at`, `used_at`, `attempt_count`; `account_id` FK **ON DELETE SET NULL** — **admin_otps와 분리** |
+| `user_auth_challenges` | USER 이메일 OTP (R1, `20261120_0006`, purpose `20261130_0009`) | `email`, `purpose` REGISTER\|LOGIN\|RESET, `challenge` UNIQUE, `code_digest`(HMAC), `password_hash`(가입 대기), `expires_at`, `sent_at`, `used_at`, `attempt_count`; `account_id` FK **ON DELETE SET NULL** — **admin_otps와 분리**. RESET OTP는 로그인 검증에 쓸 수 없다 |
+| `password_reset_tokens` | 비밀번호 재설정 일회용 토큰 (기존 테이블, 컬럼 추가 없음) | `token_hash`(SHA-256), `expires_at`(발급 후 10분), `used_at`. 원문은 응답 한 번만. 로그인 세션(`account_sessions`)과 다른 값 |
 | `rooms` | 모임 (R2) | `title`, `code`(8자리), `starts_at`, `ends_at`(선택일 min~max 호환 범위), `meeting_settings.selectedDates`(`YYYY-MM-DD[]`), `host_member_id`, `created_by_account_id`, `progress_status`, `lifecycle_status`, `revision`, `deleted_at` |
 | `room_members` | 방장/팀원 (R3) | `room_role` OWNER=방장 / MEMBER=팀원, `nickname`(모임 스냅샷·계정 변경 미반영), `account_id`(**nullable**, FK **ON DELETE SET NULL**, `20261126_0008` — 계정 삭제 시 익명화), `membership_status`; UNIQUE는 `(room_id, account_id)`만 (`uq_room_members_room_nickname` **제거** `20261121_0007`) |
 | `room_events` | 활동 기록 | `event_type`, `message`, `actor_member_id` |
@@ -76,7 +79,7 @@ schedule_runs                     -- AI 조율 1회 실행
   max_count        Integer NOT NULL        -- M
   participant_count Integer NOT NULL       -- N = 이번 입력 기간 완료자 수 (조율 대상)
   voter_count      Integer NULL            -- 투표 대상자 수 = 입력 완료자 수 (Q33)
-  ai_summary       Text NULL               -- Qwen 요약, 실패 시 NULL (백그라운드로 채움)
+  ai_summary       Text NULL               -- Qwen 요약 JSON {v:2, summary, comparison[]} (옛 행은 평문), 실패 시 NULL (백그라운드로 채움)
   voting_started_at DateTime(tz) NULL      -- 후보 2개+일 때 투표 시작 시각
   voting_ends_at   DateTime(tz) NULL       -- min(시작+6시간, 가장 이른 후보 시작−30분) (Q30)
   excluded_soon_count Integer NOT NULL DEFAULT 0  -- 투표 시간 부족으로 제외한 후보 수

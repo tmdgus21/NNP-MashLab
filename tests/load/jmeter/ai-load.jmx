@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Potato Meet AI load" enabled="true">
+      <stringProp name="TestPlan.comments">One thread per meeting (1, 3, or 5). Measures grace, coordination, and AI summary separately. No login or OTP.</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="HTTP defaults" enabled="true">
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+        <stringProp name="HTTPSampler.domain">${__P(host,127.0.0.1)}</stringProp>
+        <stringProp name="HTTPSampler.port">${__P(port,8000)}</stringProp>
+        <stringProp name="HTTPSampler.protocol">${__P(proto,http)}</stringProp>
+        <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+        <stringProp name="HTTPSampler.response_timeout">70000</stringProp>
+      </ConfigTestElement>
+      <hashTree/>
+      <JSR223Listener guiclass="TestBeanGUI" testclass="JSR223Listener" testname="production stop" enabled="true">
+        <stringProp name="scriptLanguage">groovy</stringProp>
+        <stringProp name="script">if (props.get(&quot;prodGuard&quot;) != &quot;true&quot; || prev == null) return
+def label = prev.getSampleLabel() ?: &quot;&quot;
+def phase = label.startsWith(&quot;grace-phase&quot;) || label.startsWith(&quot;coordinate-phase&quot;) || label.startsWith(&quot;ai-phase&quot;)
+def watched = phase ? prev.getSubResults() : [prev] as org.apache.jmeter.samplers.SampleResult[]
+if (watched == null) return
+synchronized (props) {
+  def n = (props.get(&quot;lg_n&quot;) ?: &quot;0&quot;) as int
+  def errs = (props.get(&quot;lg_err&quot;) ?: &quot;0&quot;) as int
+  def fivexx = (props.get(&quot;lg_5xx&quot;) ?: &quot;0&quot;) as int
+  watched.each { sample -&gt;
+    if (sample == null) return
+    def code = sample.getResponseCode() ?: &quot;&quot;
+    n++
+    if (!phase &amp;&amp; !sample.isSuccessful()) errs++
+    if (code.startsWith(&quot;5&quot;)) {
+      fivexx++
+      if (sample.getTime() &gt; 15000) prev.setStopTestNow(true)
+    }
+  }
+  props.put(&quot;lg_n&quot;, String.valueOf(n))
+  props.put(&quot;lg_err&quot;, String.valueOf(errs))
+  props.put(&quot;lg_5xx&quot;, String.valueOf(fivexx))
+  if (n &gt;= 20 &amp;&amp; (errs * 100.0d / n) &gt; 5.0d) prev.setStopTest(true)
+  if (n &gt;= 20 &amp;&amp; (fivexx * 100.0d / n) &gt; 1.0d) prev.setStopTest(true)
+}</stringProp>
+      </JSR223Listener>
+      <hashTree/>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="meetings" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(meetings,1)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(meetings,1)}</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${__P(duration,480)}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="create-and-submit" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def host = props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;
+def port = props.get(&quot;port&quot;) ?: &quot;8000&quot;
+def base = proto + &quot;://&quot; + host + &quot;:&quot; + port
+def meetings = (props.get(&quot;meetings&quot;) ?: &quot;1&quot;) as int
+def rows = new File(props.get(&quot;usersFile&quot;)).readLines(&quot;UTF-8&quot;).drop(1).findAll { it.trim() }.collect { it.split(&quot;,&quot;, -1) }
+def i = ctx.getThreadNum()
+if (rows.size() &lt; (i + meetings + 1)) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;need at least &quot; + (meetings * 2) + &quot; users in the csv&quot;)
+  return
+}
+def ownerToken = rows[i][2].trim()
+def partnerToken = rows[i + meetings][2].trim()
+if (!ownerToken || !partnerToken) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;empty token. Run prepare-tokens.ps1 once.&quot;)
+  return
+}
+vars.put(&quot;ownerToken&quot;, ownerToken)
+vars.put(&quot;partnerToken&quot;, partnerToken)
+def call = { method, path, body, bearer -&gt;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  def started = System.currentTimeMillis()
+  conn.setRequestMethod(method)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(30000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + bearer)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  if (body != null) {
+    conn.setDoOutput(true)
+    conn.setRequestProperty(&quot;Content-Type&quot;, &quot;application/json; charset=utf-8&quot;)
+    conn.outputStream.withWriter(&quot;UTF-8&quot;) { it &lt;&lt; body }
+  }
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  def sub = new org.apache.jmeter.samplers.SampleResult()
+  sub.setSampleLabel(method + &quot; &quot; + path)
+  sub.setStampAndTime(started, System.currentTimeMillis() - started)
+  sub.setResponseCode(String.valueOf(code))
+  sub.setResponseData(text ?: &quot;&quot;, &quot;UTF-8&quot;)
+  sub.setSuccessful(code &gt;= 200 &amp;&amp; code &lt; 300)
+  SampleResult.addSubResult(sub)
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def zone = java.time.ZoneId.of(&quot;Asia/Seoul&quot;)
+def today = java.time.LocalDate.now(zone)
+def body = '{&quot;title&quot;:&quot;ai-' + i + '&quot;,&quot;startDate&quot;:&quot;' + today + '&quot;,&quot;endDate&quot;:&quot;' + today.plusDays(2) + '&quot;}'
+def created = call(&quot;POST&quot;, &quot;/v1/meetings&quot;, body, ownerToken)
+if (created.code != 201 || created.json == null) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseCode(String.valueOf(created.code))
+  SampleResult.setResponseMessage(&quot;create &quot; + created.code)
+  return
+}
+vars.put(&quot;meetingId&quot;, created.json.id as String)
+vars.put(&quot;collectionId&quot;, created.json.collectionId as String)
+def joined = call(&quot;POST&quot;, &quot;/v1/meetings/join&quot;, '{&quot;code&quot;:&quot;' + created.json.code + '&quot;}', partnerToken)
+if (joined.code != 201) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseCode(String.valueOf(joined.code))
+  SampleResult.setResponseMessage(&quot;join &quot; + joined.code)
+  return
+}
+def path = &quot;/v1/meetings/&quot; + created.json.id + &quot;/collections/&quot; + created.json.collectionId + &quot;/response&quot;
+def submitBody = '{&quot;available&quot;:[],&quot;allUnavailable&quot;:false}'
+def a = call(&quot;PUT&quot;, path, submitBody, ownerToken)
+def b = call(&quot;PUT&quot;, path, submitBody, partnerToken)
+SampleResult.setSuccessful(a.code == 200 &amp;&amp; b.code == 200)
+def submitCode = (a.code &gt;= 500 || b.code &gt;= 500) ? 500 : (a.code != 200 ? a.code : b.code)
+SampleResult.setResponseCode(String.valueOf(submitCode))
+SampleResult.setResponseMessage(&quot;submit &quot; + a.code + &quot;/&quot; + b.code)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="grace-phase" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+import java.time.OffsetDateTime
+import java.time.Duration
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def base = proto + &quot;://&quot; + (props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;) + &quot;:&quot; + (props.get(&quot;port&quot;) ?: &quot;8000&quot;)
+def token = vars.get(&quot;ownerToken&quot;)
+def meetingId = vars.get(&quot;meetingId&quot;)
+if (!meetingId) { SampleResult.setSuccessful(false); SampleResult.setResponseMessage(&quot;no meeting&quot;); return }
+def call = { path -&gt;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  def started = System.currentTimeMillis()
+  conn.setRequestMethod(&quot;GET&quot;)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(30000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  def sub = new org.apache.jmeter.samplers.SampleResult()
+  sub.setSampleLabel(&quot;GET collection poll&quot;)
+  sub.setStampAndTime(started, System.currentTimeMillis() - started)
+  sub.setResponseCode(String.valueOf(code))
+  sub.setSuccessful(code &gt;= 200 &amp;&amp; code &lt; 300)
+  SampleResult.addSubResult(sub)
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def graceUntil = null
+def findDeadline = System.currentTimeMillis() + 30000
+while (graceUntil == null &amp;&amp; System.currentTimeMillis() &lt; findDeadline) {
+  def view = call(&quot;/v1/meetings/&quot; + meetingId + &quot;/collection&quot;)
+  graceUntil = view.json?.graceUntil
+  if (graceUntil == null) Thread.sleep(2000)
+}
+if (graceUntil == null) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;graceUntil was not set&quot;)
+  return
+}
+def waitMs = Duration.between(OffsetDateTime.now(), OffsetDateTime.parse(graceUntil.toString())).toMillis()
+if (waitMs &gt; 0) Thread.sleep(Math.min(waitMs, 240000L))
+SampleResult.setSuccessful(true)
+SampleResult.setResponseMessage(&quot;graceUntil=&quot; + graceUntil)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="coordinate-phase" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def base = proto + &quot;://&quot; + (props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;) + &quot;:&quot; + (props.get(&quot;port&quot;) ?: &quot;8000&quot;)
+def token = vars.get(&quot;ownerToken&quot;)
+def meetingId = vars.get(&quot;meetingId&quot;)
+if (!meetingId) { SampleResult.setSuccessful(false); SampleResult.setResponseMessage(&quot;no meeting&quot;); return }
+def call = { path -&gt;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  def started = System.currentTimeMillis()
+  conn.setRequestMethod(&quot;GET&quot;)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(70000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  def sub = new org.apache.jmeter.samplers.SampleResult()
+  sub.setSampleLabel(&quot;GET &quot; + path)
+  sub.setStampAndTime(started, System.currentTimeMillis() - started)
+  sub.setResponseCode(String.valueOf(code))
+  sub.setSuccessful(code &gt;= 200 &amp;&amp; code &lt; 300)
+  SampleResult.addSubResult(sub)
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def deadline = System.currentTimeMillis() + 120000
+def status = &quot;&quot;
+def candidates = 0
+while (System.currentTimeMillis() &lt; deadline) {
+  call(&quot;/v1/meetings/&quot; + meetingId + &quot;/collection&quot;)
+  def meeting = call(&quot;/v1/meetings/&quot; + meetingId)
+  def listed = call(&quot;/v1/meetings/&quot; + meetingId + &quot;/candidates&quot;)
+  status = meeting.json?.status ?: &quot;&quot;
+  candidates = (listed.json?.candidates instanceof List) ? listed.json.candidates.size() : 0
+  if (status == &quot;VOTING&quot; || status == &quot;CONFIRMED&quot; || status == &quot;FAILED&quot; || candidates &gt; 0) break
+  Thread.sleep(3000)
+}
+def ok = status == &quot;VOTING&quot; || status == &quot;CONFIRMED&quot; || candidates &gt; 0
+SampleResult.setSuccessful(ok)
+SampleResult.setResponseMessage(&quot;status=&quot; + status + &quot; candidates=&quot; + candidates)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="ai-phase" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def base = proto + &quot;://&quot; + (props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;) + &quot;:&quot; + (props.get(&quot;port&quot;) ?: &quot;8000&quot;)
+def token = vars.get(&quot;ownerToken&quot;)
+def meetingId = vars.get(&quot;meetingId&quot;)
+if (!meetingId) { SampleResult.setSuccessful(false); SampleResult.setResponseMessage(&quot;no meeting&quot;); return }
+def call = { -&gt;
+  def path = &quot;/v1/meetings/&quot; + meetingId + &quot;/candidates&quot;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  def started = System.currentTimeMillis()
+  conn.setRequestMethod(&quot;GET&quot;)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(70000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  def sub = new org.apache.jmeter.samplers.SampleResult()
+  sub.setSampleLabel(&quot;GET candidates poll&quot;)
+  sub.setStampAndTime(started, System.currentTimeMillis() - started)
+  sub.setResponseCode(String.valueOf(code))
+  sub.setSuccessful(code &gt;= 200 &amp;&amp; code &lt; 300)
+  SampleResult.addSubResult(sub)
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def deadline = System.currentTimeMillis() + 90000
+def summary = null
+while (System.currentTimeMillis() &lt; deadline) {
+  def listed = call()
+  summary = listed.json?.aiSummary
+  if (summary instanceof String &amp;&amp; summary.trim()) break
+  summary = null
+  Thread.sleep(5000)
+}
+def ok = summary instanceof String &amp;&amp; summary.trim()
+SampleResult.setSuccessful(ok)
+SampleResult.setResponseMessage(ok ? &quot;aiSummary present&quot; : &quot;aiSummary missing&quot;)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="delete-meeting" enabled="true">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script">import groovy.json.JsonSlurper
+def meetingId = vars.get(&quot;meetingId&quot;)
+def token = vars.get(&quot;ownerToken&quot;)
+if (!meetingId || !token) { SampleResult.setSuccessful(true); SampleResult.setResponseMessage(&quot;nothing to delete&quot;); return }
+def proto = props.get(&quot;proto&quot;) ?: &quot;http&quot;
+def base = proto + &quot;://&quot; + (props.get(&quot;host&quot;) ?: &quot;127.0.0.1&quot;) + &quot;:&quot; + (props.get(&quot;port&quot;) ?: &quot;8000&quot;)
+def call = { method, path, body -&gt;
+  def conn = (HttpURLConnection) new URL(base + path).openConnection()
+  conn.setRequestMethod(method)
+  conn.setConnectTimeout(10000)
+  conn.setReadTimeout(30000)
+  conn.setRequestProperty(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+  conn.setRequestProperty(&quot;Accept&quot;, &quot;application/json&quot;)
+  if (body != null) {
+    conn.setDoOutput(true)
+    conn.setRequestProperty(&quot;Content-Type&quot;, &quot;application/json; charset=utf-8&quot;)
+    conn.outputStream.withWriter(&quot;UTF-8&quot;) { it &lt;&lt; body }
+  }
+  def code = conn.responseCode
+  def stream = code &gt;= 400 ? conn.errorStream : conn.inputStream
+  def text = stream != null ? stream.getText(&quot;UTF-8&quot;) : &quot;&quot;
+  conn.disconnect()
+  def json = null
+  if (text) { try { json = new JsonSlurper().parseText(text) } catch (ignored) { json = null } }
+  return [code: code, json: json]
+}
+def detail = call(&quot;GET&quot;, &quot;/v1/meetings/&quot; + meetingId, null)
+if (detail.code != 200 || detail.json == null) {
+  SampleResult.setSuccessful(false)
+  SampleResult.setResponseMessage(&quot;detail &quot; + detail.code)
+  return
+}
+def gone = call(&quot;DELETE&quot;, &quot;/v1/meetings/&quot; + meetingId, '{&quot;expectedRevision&quot;:' + detail.json.revision + '}')
+SampleResult.setSuccessful(gone.code == 200)
+SampleResult.setResponseMessage(&quot;delete &quot; + gone.code)</stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
