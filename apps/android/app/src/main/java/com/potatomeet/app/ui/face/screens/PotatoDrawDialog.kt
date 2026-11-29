@@ -176,7 +176,7 @@ internal fun PotatoDrawPanel(
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("감자 ${index + 1}") },
-                                    placeholder = { Text("역할이나 벌칙 입력") },
+                                    placeholder = { Text("비워두면 꽝") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(14.dp),
                                 )
@@ -192,10 +192,10 @@ internal fun PotatoDrawPanel(
                             editingDrawId = result.id
                         } else {
                             animating = true
-                            onDraw(selectedIds, labels.map { it.trim() })
+                            onDraw(selectedIds, labels.map { it.trim().ifEmpty { "꽝" } })
                         }
                     },
-                    enabled = error == null && (result != null || (count > 0 && labels.all { it.isNotBlank() })),
+                    enabled = error == null && (result != null || count > 0),
                     modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
                 ) {
