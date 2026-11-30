@@ -33,10 +33,11 @@ import com.potatomeet.app.ui.face.components.rememberAiClock
 import com.potatomeet.app.ui.face.components.rememberGraceRemainingMillis
 import com.potatomeet.app.ui.feature.meeting.SchedulePhase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.ui.face.screens.AiResultScreen
 import com.potatomeet.app.ui.face.screens.CreateRoomScreen
-import com.potatomeet.app.ui.face.screens.EditUnavailableScreen
+import com.potatomeet.app.ui.face.screens.EditAvailabilityScreen
 import com.potatomeet.app.ui.face.screens.FriendsScreen
 import com.potatomeet.app.core.InviteLinkParser
 import com.potatomeet.app.ui.face.screens.HomeScreen
@@ -57,8 +58,8 @@ import com.potatomeet.app.ui.feature.meeting.MeetingEvent
 import com.potatomeet.app.ui.feature.meeting.MeetingViewModel
 
 /**
- * Face navigation: Home → CreateRoom → RoomDetail → EditUnavailable / AiResult.
- * Auth OTP + schedule APIs wired; EditUnavailable submits 30-min availability.
+ * Face navigation: Home → CreateRoom → RoomDetail → EditAvailability / AiResult.
+ * Auth OTP + schedule APIs wired; EditAvailability submits selected 30-min available time.
  */
 @Composable
 fun FaceRoot(
@@ -80,7 +81,7 @@ fun FaceRoot(
     val roomTitle = remember { mutableStateOf("") }
     val roomDesc = remember { mutableStateOf("") }
     val selectedDates = remember { mutableStateListOf<String>() }
-    val localUnavailable = remember { mutableStateListOf<UnavailableSlot>() }
+    val localAvailable = remember { mutableStateListOf<HalfHourSlot>() }
     val detailAppointment = remember { mutableStateOf<Appointment?>(null) }
 
     val appointmentsList = meetingState.meetings.map { it.toAppointment() }
@@ -338,7 +339,7 @@ fun FaceRoot(
             "friends", "mypage" -> currentScreen.value = "home"
             "create_room" -> currentScreen.value = "home"
             "room_detail" -> currentScreen.value = "home"
-            "edit_unavailable" -> currentScreen.value = "room_detail"
+            "edit_availability" -> currentScreen.value = "room_detail"
             "ai_result" -> currentScreen.value = "room_detail"
             "result" -> currentScreen.value = "home"
             else -> currentScreen.value = "home"
@@ -442,7 +443,7 @@ fun FaceRoot(
                     "mypage",
                     "create_room",
                     "room_detail",
-                    "edit_unavailable",
+                    "edit_availability",
                     "ai_result",
                     "result",
                 )
@@ -461,7 +462,7 @@ fun FaceRoot(
                                         roomTitle.value = ""
                                         roomDesc.value = ""
                                         selectedDates.clear()
-                                        localUnavailable.clear()
+                                        localAvailable.clear()
                                         currentScreen.value = "create_room"
                                     },
                                     onDeleteAppointment = { appt ->
@@ -471,7 +472,7 @@ fun FaceRoot(
                                     },
                                     onOpenAppointment = { appt ->
                                         detailAppointment.value = appt
-                                        localUnavailable.clear()
+                                        localAvailable.clear()
                                         if (appt.meetingId.isNotBlank()) {
                                             meetingViewModel.openMeetingById(appt.meetingId)
                                         }
@@ -550,8 +551,8 @@ fun FaceRoot(
                                         }
                                     }
                                     val col = meetingState.collection
-                                    val unavailableLines =
-                                        AvailabilityConverter.formatUnavailableDisplay(
+                                    val availableLines =
+                                        AvailabilityConverter.formatAvailableDisplay(
                                             selectedIsoDates = merged.selectedDates,
                                             myAvailable = col?.myAvailable.orEmpty(),
                                             mySubmitted = col?.mySubmitted == true,
@@ -561,7 +562,7 @@ fun FaceRoot(
                                     RoomDetailScreen(
                                         appointment = merged,
                                         mySubmitted = col?.mySubmitted == true,
-                                        myAvailableLines = unavailableLines,
+                                        myAvailableLines = availableLines,
                                         graceRemainingMillis = graceLeft,
                                         coordinating = coordinating,
                                         canInvite =
@@ -570,7 +571,7 @@ fun FaceRoot(
                                                 !coordinating,
                                         onBackClick = { currentScreen.value = "home" },
                                         onEditAvailabilityClick = {
-                                            currentScreen.value = "edit_unavailable"
+                                            currentScreen.value = "edit_availability"
                                         },
                                         onAiResultClick = {
                                             if (merged.meetingId.isNotBlank()) {
@@ -596,100 +597,82 @@ fun FaceRoot(
                                     )
                                 }
                             }
-                            "edit_unavailable" -> {
+                            "edit_availability" -> {
                                 val dates =
                                     meetingState.activeMeeting?.selectedDates
                                         ?.takeIf { it.isNotEmpty() }
                                         ?: detailAppointment.value?.selectedDates.orEmpty()
                                             .ifEmpty { selectedDates.toList() }
                                 val meetingId = meetingState.activeMeeting?.id
-                                var hydrated by remember(meetingId, currentScreen.value) {
+                                var draftReady by remember(meetingId, currentScreen.value) {
                                     mutableStateOf(false)
-                                }
-                                LaunchedEffect(meetingId, currentScreen.value) {
-                                    hydrated = false
-                                    if (meetingId.isNullOrBlank()) return@LaunchedEffect
-                                    meetingViewModel.refreshCollection(meetingId)
                                 }
                                 val scopeStartsAt = meetingState.collection?.scopeStartsAt
                                 val scopeEndsAt = meetingState.collection?.scopeEndsAt
-                                LaunchedEffect(
-                                    meetingState.collection?.id,
-                                    meetingState.collection?.mySubmitted,
-                                    meetingState.collection?.revision,
-                                    meetingState.collection?.scopeStartsAt,
-                                    meetingState.collection?.scopeEndsAt,
-                                    dates,
-                                    hydrated,
-                                ) {
-                                    if (hydrated) return@LaunchedEffect
-                                    val col = meetingState.collection ?: return@LaunchedEffect
-                                    if (meetingId != null && col.id.isNotBlank()) {
-                                        val restored =
-                                            AvailabilityConverter.toUnavailableSlots(
-                                                selectedIsoDates = dates,
-                                                myAvailable = col.myAvailable,
-                                                mySubmitted = col.mySubmitted,
-                                                scopeStartsAt = col.scopeStartsAt,
-                                                scopeEndsAt = col.scopeEndsAt,
-                                            )
-                                        localUnavailable.clear()
-                                        localUnavailable.addAll(restored)
-                                        hydrated = true
-                                    }
+                                LaunchedEffect(meetingId, currentScreen.value) {
+                                    draftReady = false
+                                    localAvailable.clear()
+                                    if (meetingId.isNullOrBlank()) return@LaunchedEffect
+                                    val seen = meetingViewModel.uiState.value.collectionLoadId
+                                    meetingViewModel.refreshCollection(meetingId)
+                                    val loaded =
+                                        meetingViewModel.uiState.first { state ->
+                                            state.collectionLoadId != seen &&
+                                                state.collection != null &&
+                                                state.activeMeeting?.id == meetingId
+                                        }
+                                    val col = loaded.collection ?: return@LaunchedEffect
+                                    val restored =
+                                        AvailabilityConverter.toAvailableSlots(
+                                            selectedIsoDates = dates,
+                                            myAvailable = col.myAvailable,
+                                            mySubmitted = col.mySubmitted,
+                                            scopeStartsAt = col.scopeStartsAt,
+                                            scopeEndsAt = col.scopeEndsAt,
+                                        )
+                                    localAvailable.clear()
+                                    localAvailable.addAll(restored)
+                                    draftReady = true
                                 }
-                                EditUnavailableScreen(
+                                EditAvailabilityScreen(
                                     selectedIsoDates = dates,
-                                    unavailableSlots = localUnavailable.toList(),
+                                    availableSlots = localAvailable.toList(),
                                     scopeStartsAt = scopeStartsAt,
                                     scopeEndsAt = scopeEndsAt,
                                     graceRemainingMillis = graceLeft,
                                     saving = meetingState.mutating,
-                                    onToggleSlot = { slot ->
-                                        if (meetingState.mutating) return@EditUnavailableScreen
-                                        if (!AvailabilityConverter.isSlotInScope(
+                                    ready = draftReady,
+                                    onPaint = { slot, select ->
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
+                                        if (!slot.isInEditorWindow()) return@EditAvailabilityScreen
+                                        if (
+                                            !AvailabilityConverter.isSlotInScope(
                                                 slot,
                                                 scopeStartsAt,
                                                 scopeEndsAt,
                                             )
                                         ) {
-                                            return@EditUnavailableScreen
+                                            return@EditAvailabilityScreen
                                         }
-                                        val idx =
-                                            localUnavailable.indexOfFirst { it.matches(slot) }
-                                        if (idx >= 0) {
-                                            localUnavailable.removeAt(idx)
+                                        if (select) {
+                                            if (localAvailable.none { it.matches(slot) }) localAvailable.add(slot)
                                         } else {
-                                            localUnavailable.add(slot)
+                                            val idx = localAvailable.indexOfFirst { it.matches(slot) }
+                                            if (idx >= 0) localAvailable.removeAt(idx)
                                         }
                                     },
-                                    onBulkSetSlots = { slots, markUnavailable ->
-                                        if (meetingState.mutating) return@EditUnavailableScreen
-                                        val selectable =
-                                            slots.filter {
-                                                AvailabilityConverter.isSlotInScope(
-                                                    it,
-                                                    scopeStartsAt,
-                                                    scopeEndsAt,
-                                                )
-                                            }
-                                        if (selectable.isEmpty()) return@EditUnavailableScreen
-                                        val next =
-                                            UnavailableBulkToggle.apply(
-                                                current = localUnavailable.toList(),
-                                                selectable = selectable,
-                                                markUnavailable = markUnavailable,
-                                            )
-                                        localUnavailable.clear()
-                                        localUnavailable.addAll(next)
+                                    onSetSlots = { slots ->
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
+                                        localAvailable.clear()
+                                        localAvailable.addAll(slots.filter { it.isInEditorWindow() })
                                     },
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onSaveClick = {
-                                        if (meetingState.mutating) return@EditUnavailableScreen
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
                                         val payload =
                                             AvailabilityConverter.toAvailablePayload(
                                                 selectedIsoDates = dates,
-                                                unavailable = localUnavailable.toList(),
+                                                available = localAvailable.toList(),
                                                 scopeStartsAt = scopeStartsAt,
                                                 scopeEndsAt = scopeEndsAt,
                                             )

@@ -20,7 +20,7 @@
 | P2 목록·초대코드 참여 | 완료(최소) | face Home 유지 |
 | P3 모임 생성 | 완료(최소) | 닉네임·날짜 필드 추가. category/duration/location 미전송 |
 | P4 상세·공유·삭제 | 부분 | Home 다이얼로그 수준. 전용 상세 화면 없음 |
-| P5 30분 불가 격자 | **미완** | face 시간대 추가 UX로 우회 연동 |
+| P5 30분 가능 시간 격자 | 구현(feature/available-grid) | 08:00~24:00, 32칸. 새벽은 복원·제출하지 않음 |
 | P6 후보·AI 요약 | 부분 | AiResultScreen이 입력·유예·계산 단계, aiSummary, 후보별 pros·cons를 표시. slotCounts UI 없음 |
 | P7 복수 투표 | 부분 | 후보 카드 다중 선택, 투표 마감 시각·남은 시간 |
 | P8 확정 결과 | 완료(최소) | ResultScreen 신규(톤만 face 맞춤) |
@@ -34,11 +34,11 @@
 
 ## P0 — 배포 후 빠른 후속
 
-### 1. P5 24시간 × 30분 불가능 시간 격자
-- **PRD**: 기본 전부 가능, 안 되는 칸만 표시 → 완료
-- **현재**: EditUnavailable 30분 48칸 → 가능 구간 병합 후 `PUT .../response` (`allUnavailable` 지원). 빈 `available`+flag false는 전체 가능(레거시)
-- **할 일**: Etta 스타일 한 화면 격자, 30분 슬롯 토글(불가), 날짜 범위·마감·유예 표시. **face 레이아웃 톤 유지·전면 리디자인 금지**
-- **API**: `GET …/collection`, `PUT …/collections/{id}/response`
+### 1. P5 08:00~24:00 × 30분 가능 시간 격자
+- **PRD**: 가능한 칸을 직접 선택. 격자는 32칸. 00:00~08:00은 복원·제출하지 않음. 빈 선택은 확인 후 `allUnavailable=true`
+- **현재**: 날짜×08:00~24:00 한 화면, 30분 칸. 화면에서 고른 칸만 `available`로 제출. 빈 선택 + flag true는 전체 불가능. 서버의 빈 `available`+flag false = 전체 가능(레거시)은 앱이 더 이상 보내지 않음
+- **할 일**: 실기기에서 드래그·스크롤·복원 확인. 칸별 인원 수는 API에만 있고 입력 격자에는 그리지 않음. **face 레이아웃 톤 유지**
+- **API**: `GET …/collection`, `PUT …/collections/{id}/response` (계약 변경 없음)
 
 ### 2. 입력 중 `slotCounts` 시각화
 - **PRD**: 칸별 가능 **인원 수**만(멤버 식별 금지)
@@ -73,7 +73,7 @@
 - **할 일**: `repeatOnLifecycle(STARTED)`로 화면 가시 시에만 연결, 응답 `revision`이 낮으면 무시
 
 ### 8. 가용시간 제출 UX와 PRD 정합
-- face “가능 슬롯 추가” vs PRD “불가 칸 표시” 차이 문서화·격자 전환 시 마이그레이션 가이드
+- 입력은 가능 칸 직접 선택으로 통일. 빈 선택은 `allUnavailable=true`
 
 ---
 
@@ -98,6 +98,6 @@
 
 ## 완료 정의 (후속 PR 단위 제안)
 
-1. **P5 격자 PR**: 불가 토글 + slotCounts + collection 재조회, face 톤 유지, 단위/수동 스모크
+1. **P5 격자**: 가능 칸 직접 선택 + collection 재조회, face 톤 유지, 단위 테스트. 실기기 확인은 별도
 2. **딥링크 PR**: `/join?code=` → join API
 3. **알림 PR**: FCM + P9 시트 (인프라 승인 후)

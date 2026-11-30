@@ -403,7 +403,7 @@ class MeetingViewModel
                             state.withCollection(col, now).withMeetingRevision(col.revision).copy(mutating = false)
                         }
                     }
-                    _events.tryEmit(MeetingEvent.Toast("불가능 시간을 서버에 저장했습니다."))
+                    _events.tryEmit(MeetingEvent.Toast("가능 시간을 저장했습니다."))
                     refreshActive()
                     _events.tryEmit(MeetingEvent.Navigate("room_detail"))
                 }.onFailure { e ->
@@ -720,6 +720,7 @@ class MeetingViewModel
                 )
             return copy(
                 collection = col,
+                collectionLoadId = collectionLoadId + 1,
                 collectionObservedAtMillis = clockSample(col, now),
                 candidates = if (cycleChanged) emptyList() else candidates,
                 candidatesStatus = if (cycleChanged) "" else candidatesStatus,

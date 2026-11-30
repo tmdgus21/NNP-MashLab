@@ -13,6 +13,7 @@ data class MeetingUiState(
     val activeMeeting: MeetingDto? = null,
     val collection: CollectionResponse? = null,
     val collectionObservedAtMillis: Long? = null,
+    val collectionLoadId: Long = 0,
     val coordinationWaitStartedAtMillis: Long? = null,
     val candidates: List<CandidateDto> = emptyList(),
     val candidatesStatus: String = "",
