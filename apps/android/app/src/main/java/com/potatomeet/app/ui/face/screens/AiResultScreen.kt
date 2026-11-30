@@ -3,10 +3,11 @@ package com.potatomeet.app.ui.face.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -267,6 +268,7 @@ fun AiResultScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResultStepRow(current: ResultStep?) {
     val steps =
@@ -277,27 +279,30 @@ private fun ResultStepRow(current: ResultStep?) {
             ResultStep.VOTE to R.string.ai_result_step_vote,
             ResultStep.CONFIRMED to R.string.ai_result_step_confirm,
         )
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         steps.forEachIndexed { index, (step, label) ->
-            if (index > 0) {
-                Text(text = " → ", fontSize = 11.sp, color = Color(0xFFD7CCC8))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (index > 0) {
+                    Text(text = " → ", fontSize = 11.sp, color = Color(0xFFD7CCC8))
+                }
+                val done = current != null && step.ordinal < current.ordinal
+                val active = step == current
+                Text(
+                    text = (if (done) "✓ " else "") + stringResource(label),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    fontWeight = if (active || done) FontWeight.Bold else FontWeight.Normal,
+                    color =
+                        when {
+                            active -> Color(0xFFFF8F00)
+                            done -> Color(0xFF8D6E63)
+                            else -> Color(0xFFB0A090)
+                        },
+                )
             }
-            val done = current != null && step.ordinal < current.ordinal
-            val active = step == current
-            Text(
-                text = (if (done) "✓ " else "") + stringResource(label),
-                fontSize = 12.sp,
-                fontWeight = if (active || done) FontWeight.Bold else FontWeight.Normal,
-                color =
-                    when {
-                        active -> Color(0xFFFF8F00)
-                        done -> Color(0xFF8D6E63)
-                        else -> Color(0xFFB0A090)
-                    },
-            )
         }
     }
 }
