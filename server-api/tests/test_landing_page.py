@@ -22,13 +22,27 @@ class LandingPageTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers["content-type"].startswith("text/html"))
-        self.assertIn("<title>Potato Meet</title>", response.text)
+        self.assertIn("<title>Potato Meet", response.text)
+        self.assertIn("바로 체험하기", response.text)
+        self.assertIn("/downloads/potato-meet.apk", response.text)
+        self.assertNotIn("qr_2.png", response.text)
+        self.assertNotIn("qrCodeBox", response.text)
+        self.assertIn("mobile-access-banner", response.text)
+        self.assertIn("모바일에서 접속하기", response.text)
+        self.assertIn("oranganman.site", response.text)
+        self.assertIn('aria-label="https://oranganman.site/ 로 이동하는 QR 코드"', response.text)
+        self.assertIn("<svg", response.text)
 
     def test_root_head(self):
         self.assertEqual(self.client.head("/").status_code, 200)
 
     def test_api_routes_untouched(self):
         self.assertEqual(self.client.get("/openapi.json").status_code, 200)
+        self.assertEqual(self.client.get("/v1/time").status_code, 200)
+        self.assertEqual(self.client.get("/metrics").status_code, 200)
+        self.assertEqual(self.client.get("/docs").status_code, 200)
+        self.assertEqual(self.client.get("/join", params={"code": "INVALID1"}).status_code, 422)
+        self.assertEqual(self.client.get("/qr_2.png").status_code, 404)
 
 
 if __name__ == "__main__":
