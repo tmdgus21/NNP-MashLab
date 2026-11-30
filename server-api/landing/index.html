@@ -14,8 +14,8 @@
   --sky-top: #d8f1ff;
   --sky-bot: #fff9eb;
   --grass: #8cd66b;
-  --soil-top: #cf925c;
-  --soil-bot: #8c5a32;
+  --soil-top: #9c6334;
+  --soil-bot: #4e2b11;
   --yolk: #ffe073;
   --skin: #e3a358;
   --sprout: #49ab47;
@@ -234,51 +234,84 @@ nav .links a:hover {
   display: flex;
 }
 
-.guide-modal-shell {
-  width: min(760px, 100%);
-  max-height: 88svh;
+/* QR Code Popup Modal */
+.app-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(42, 27, 16, .52);
+  backdrop-filter: blur(6px);
+}
+
+.app-modal-backdrop.open {
+  display: flex;
+}
+
+.qr-modal-shell {
+  width: min(340px, 92vw);
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  align-items: center;
+  padding: 18px 22px 26px;
+  background: #fffdf9;
   border: 2px solid rgba(42, 27, 16, .14);
   border-radius: 26px;
   box-shadow: 0 24px 60px rgba(42, 27, 16, .28);
-  overflow: hidden;
+  text-align: center;
 }
 
-.guide-modal-top {
+.qr-modal-top {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.app-close-btn {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  color: #333;
+  cursor: pointer;
+}
+
+.qr-code-box {
+  width: 224px;
+  height: 224px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1.5px solid rgba(42, 27, 16, .1);
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(42, 27, 16, .06);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  background: #fff6de;
-  border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
+  justify-content: center;
 }
 
-.guide-modal-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
+.qr-code-box img,
+.qr-code-box canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
 }
 
-.app-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: #fffcf3;
-}
-
-.app-card {
-  background: #ffffff;
-  border: 1px solid rgba(42, 27, 16, .08);
-  border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 2px 8px rgba(42, 27, 16, .04);
+.qr-modal-brand {
+  margin-top: 16px;
+  font-family: "Archivo Black", "Noto Sans KR", sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.1;
 }
 
 .app-btn {
@@ -301,81 +334,6 @@ nav .links a:hover {
   opacity: .45;
   cursor: not-allowed;
 }
-
-.app-btn.yolk {
-  background: #ffd54f;
-  color: #3c1e1e;
-  border-color: #f4c430;
-}
-
-.app-input {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid #e0e0e0;
-  background: #ffffff;
-  color: #000000;
-  font: 13px/1.4 "Noto Sans KR", sans-serif;
-}
-
-.app-input.pill {
-  border-radius: 26px;
-  padding: 12px 16px;
-}
-
-.app-toast {
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: #fff3cd;
-  border: 1px solid #ffe082;
-  font-size: 12px;
-  font-weight: 700;
-  color: #4a3b32;
-}
-
-/* Android-style switch toggle */
-.pm-switch {
-  position: relative;
-  width: 52px;
-  height: 28px;
-  border-radius: 999px;
-  border: 0;
-  padding: 2px;
-  cursor: pointer;
-  transition: background .36s ease;
-  flex-shrink: 0;
-}
-
-.pm-switch.on {
-  background: #ffd54f;
-}
-
-.pm-switch.off {
-  background: #c8d0dc;
-}
-
-.pm-switch:disabled {
-  background: #e2e6ec;
-  cursor: not-allowed;
-}
-
-.pm-switch-knob {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
-  transition: transform .36s ease;
-}
-
-.pm-switch.on .pm-switch-knob {
-  transform: translateX(24px);
-}
-
-.pm-switch.off .pm-switch-knob {
-  transform: translateX(0px);
-}
-
 /* Full-screen scroll/click-scrubbed potato field opening stage */
 .stage {
   position: relative;
@@ -414,13 +372,12 @@ nav .links a:hover {
   pointer-events: none;
   z-index: 8;
 }
-
-/* Clean stage overlay: 2-line borderless black bold English headline + smaller Korean subtitle */
+/* Clean stage overlay: single-line borderless black bold English headline + smaller Korean subtitle */
 .copy {
   position: absolute;
-  left: max(5vw, 18px);
+  left: max(4vw, 14px);
   top: 84px;
-  width: min(760px, 90vw);
+  width: min(1160px, 92vw);
   z-index: 10;
   pointer-events: none;
 }
@@ -438,11 +395,12 @@ nav .links a:hover {
 
 .copy h2 {
   font-family: "Archivo Black", "Noto Sans KR", sans-serif;
-  font-size: clamp(48px, 7.6vw, 96px);
+  font-size: clamp(54px, 8.8vw, 124px);
   color: #0b0b0b;
   font-weight: 900;
   line-height: 1.02;
   letter-spacing: -.02em;
+  white-space: nowrap;
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -451,9 +409,9 @@ nav .links a:hover {
 }
 
 .copy .ko-sub {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-family: "Noto Sans KR", sans-serif;
-  font-size: clamp(15px, 1.8vw, 20px);
+  font-size: clamp(16px, 2vw, 23px);
   font-weight: 800;
   color: #111111;
   line-height: 1.3;
@@ -706,209 +664,319 @@ nav .links a:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.pm-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.pm-status-pill {
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  background: #e6f6e4;
-  color: #246c23;
-  border: 1px solid rgba(73, 171, 71, .28);
-}
-
-.two-screen-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: stretch;
-}
-
-.mobile-mock-card {
-  background: #fffcf3;
-  border: 2px solid rgba(42, 27, 16, .14);
-  border-radius: 28px;
-  padding: 18px;
-  box-shadow: 0 18px 44px rgba(42, 27, 16, .09);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mock-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.mock-brand {
-  font-size: 20px;
+.pm-section-title {
+  font-family: "Archivo Black", "Noto Sans KR", sans-serif;
+  font-size: clamp(64px, 10.5vw, 138px);
   font-weight: 900;
-  letter-spacing: -0.02em;
-}
-
-.mock-brand .pm-dark {
-  color: #4a3b32;
-}
-
-.mock-brand .pm-gold {
-  color: #ff9800;
-}
-
-.mock-seg-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mock-seg-btn {
-  border: 1px solid rgba(42, 27, 16, .1);
-  border-radius: 14px;
-  padding: 8px 6px;
-  background: #f5f0e6;
-  color: #55473d;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  text-align: center;
-  line-height: 1.3;
-  transition: background .22s ease, color .22s ease, transform .22s ease;
-}
-
-.mock-seg-btn.active {
-  background: #4a3b32;
-  color: #ffffff;
-  border-color: #4a3b32;
-}
-
-.mock-bulk-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mock-bulk-btn {
-  border: 1.5px solid #ffd54f;
-  border-radius: 14px;
-  padding: 8px 10px;
-  background: #ffffff;
-  cursor: pointer;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: #333333;
-  transition: background .22s ease;
-}
-
-.mock-bulk-btn:hover {
-  background: #fff9e2;
-}
-
-.mock-bulk-btn .red-sub {
-  display: block;
-  color: #e53935;
-  margin-top: 2px;
-}
-
-.mock-table-wrap {
-  background: #ffffff;
-  border: 1.5px solid #ffe082;
-  border-radius: 18px;
-  padding: 12px;
-}
-
-.mock-slot-row {
-  display: grid;
-  grid-template-columns: 52px repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  align-items: center;
+  color: var(--ink);
+  line-height: 1.02;
+  letter-spacing: -.02em;
   margin-bottom: 8px;
 }
 
-.mock-slot-row:last-child {
-  margin-bottom: 0;
-}
-
-.mock-hour-lbl {
-  font-size: 13px;
-  font-weight: 800;
-  color: #4a3b32;
-  text-align: center;
-}
-
-.mock-half-btn {
-  border: 1px solid #e2dfd7;
-  border-radius: 12px;
-  padding: 9px 6px;
-  background: #f6f6f6;
-  color: #333333;
-  font-size: 12px;
+.pm-section-sub {
+  margin: 0;
+  font-size: clamp(14px, 1.5vw, 17px);
   font-weight: 700;
-  cursor: pointer;
+  color: var(--muted);
+}
+
+/* Everyday Smartphone Visual Showcase: Left-to-right flow (01 -> 02 -> 03) with captions below each phone */
+.pm-visual-flow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.pm-stage-col {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  transition: background .2s ease, border-color .2s ease;
+  gap: 16px;
 }
 
-.mock-half-btn.blocked {
-  background: #ffccbc;
-  border-color: #ff8a65;
-  color: #bf360c;
+.pm-outside-caption {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.pm-phone-bezel {
+  aspect-ratio: 9 / 20;
+  width: min(310px, 100%);
+  max-height: 640px;
+  justify-self: center;
+  background: #231914;
+  border-radius: 38px;
+  padding: 10px;
+  box-shadow: 0 22px 48px rgba(42, 27, 16, .2), inset 0 0 0 2px rgba(255, 255, 255, .14);
+  display: flex;
+}
+
+.pm-phone-bezel.hub-phone {
+  background: #1e1611;
+  box-shadow: 0 24px 52px rgba(42, 27, 16, .24), 0 0 0 3px rgba(255, 196, 36, .42);
+}
+
+.pm-phone-bezel.done-phone {
+  background: #1d261c;
+  box-shadow: 0 24px 52px rgba(42, 27, 16, .22), 0 0 0 3px rgba(73, 171, 71, .38);
+}
+
+.pm-phone-screen {
+  background: #b2c7d9;
+  border-radius: 28px;
+  padding: 11px 12px 12px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.pm-phone-screen.hub-screen {
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7e4 100%);
+}
+
+.pm-phone-screen.done-screen {
+  background: linear-gradient(180deg, #f3fbf0 0%, #fffdf8 100%);
+}
+
+.pm-phone-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
   font-weight: 800;
+  color: #3b2c22;
+  padding: 0 2px;
 }
 
-.mock-half-meta {
+.pm-phone-island {
+  width: 74px;
+  height: 16px;
+  border-radius: 999px;
+  background: #231914;
+  margin: 0 auto;
+}
+
+.pm-phone-homebar {
+  width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(42, 27, 16, .24);
+  margin: auto auto 0;
+}
+
+.pm-v-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.pm-v-step-pill.warn {
+  background: #ffe7df;
+  color: #9b3b1b;
+}
+
+.pm-v-step-pill.gold {
+  background: #ffecb3;
+  color: #4a3200;
+}
+
+.pm-v-step-pill.green {
+  background: #e3f6e1;
+  color: #246c23;
+}
+
+.pm-v-title {
+  font-family: "Noto Sans KR", sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.35;
+  margin: 0 0 6px;
+}
+
+.pm-v-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.52;
+}
+
+/* Chat bubbles inside Left Phone */
+.pm-chat-header-bar {
+  background: rgba(255, 255, 255, .88);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #221b17;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pm-scattered-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pm-chat-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 88%;
+}
+
+.pm-chat-msg.right {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.pm-chat-who {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #263645;
+  padding: 0 3px;
+}
+
+.pm-mini-chat {
+  padding: 8px 10px;
+  border-radius: 13px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #ffffff;
+  border-top-left-radius: 4px;
+  color: #241b16;
+  line-height: 1.38;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.pm-chat-msg.right .pm-mini-chat {
+  background: #fee500;
+  border-top-left-radius: 13px;
+  border-top-right-radius: 4px;
+  color: #1f1608;
+}
+
+.pm-unmatched-banner {
+  margin-top: 2px;
+  background: #fff0eb;
+  border: 1px solid #f5b5a2;
+  color: #963315;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+}
+
+/* AI Coordination Completed Alert & Recommendation inside Right Phone */
+.pm-ai-alert-box {
+  background: linear-gradient(135deg, #248a3d 0%, #49ab47 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 10px 22px rgba(36, 138, 61, .24);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pm-ai-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  background: rgba(255, 255, 255, .22);
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 10px;
-  color: #6d5d52;
+  font-weight: 900;
+}
+
+.pm-ai-alert-title {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.pm-ai-alert-sub {
+  font-size: 11px;
+  line-height: 1.38;
+  opacity: .96;
   font-weight: 700;
 }
 
-.mock-half-btn.blocked .mock-half-meta {
-  color: #8d2a0d;
-}
-
-.mock-ai-card {
+.pm-done-card-ui {
   background: #ffffff;
-  border: 1.5px solid #e2dfd7;
-  border-radius: 18px;
-  padding: 14px;
-  cursor: pointer;
-  display: grid;
-  gap: 6px;
-  transition: border-color .22s ease, box-shadow .22s ease;
+  border: 1.5px solid rgba(73, 171, 71, .35);
+  border-radius: 14px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 4px 12px rgba(42, 27, 16, .05);
 }
 
-.mock-ai-card.selected {
-  border-color: #ffb300;
-  box-shadow: 0 6px 18px rgba(255, 179, 0, .16);
+.pm-done-tag {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #236e22;
 }
 
-.mock-primary-pill {
-  width: 100%;
-  height: 48px;
-  border-radius: 24px;
-  border: 0;
-  background: #ffd54f;
-  color: #3c1e1e;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-  margin-top: auto;
-  transition: transform .22s ease, background .22s ease;
+.pm-done-time {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
 }
 
-.mock-primary-pill:hover {
-  background: #ffca28;
-  transform: translateY(-1px);
+.pm-done-sub {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.38;
+  font-weight: 600;
+}
+
+@media (max-width: 820px) {
+  .pm-visual-flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-phone-bezel {
+    width: min(290px, 100%);
+  }
+}
+
+@media (max-width: 520px) {
+  .pm-phone-bezel {
+    width: 195px;
+  }
+}
+
+@media (max-width: 520px) {
+  .pm-stage-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-phone-bezel {
+    max-width: 220px;
+  }
 }
 
 /* Vertical 1-to-6 how-to-use flow with English/Korean dual-language titles and arrows */
@@ -995,7 +1063,7 @@ nav .links a:hover {
 
 /* Pastel soil marquee band */
 .lot {
-  background: linear-gradient(180deg, #93623b 0%, #7d512e 100%);
+  background: linear-gradient(180deg, #6f4220 0%, #46250d 100%);
   color: var(--yolk);
   overflow: hidden;
   padding-inline: 0;
@@ -1269,6 +1337,7 @@ footer {
 }
 
 @media (max-width: 900px) {
+  .promo-pillars-grid,
   .two-screen-grid,
   .slice {
     grid-template-columns: minmax(0, 1fr);
@@ -1287,6 +1356,11 @@ footer {
   }
   .copy {
     top: 76px;
+    left: 14px;
+    width: calc(100vw - 28px);
+  }
+  .copy h2 {
+    font-size: clamp(34px, 9.2vw, 48px);
   }
   .meter {
     display: none;
@@ -1312,124 +1386,23 @@ footer {
   </a>
   <div class="links">
     <a href="#top">이야기</a>
-    <a href="#chatChaos">단톡방 비교</a>
+    <a href="#chatChaos">왜 필요할까</a>
     <a href="#eightScreens">Potato Meet</a>
-    <a href="#guidePopup" id="openGuideBtn">사용법</a>
+    <a href="#slice" id="openGuideBtn">사용법</a>
   </div>
-  <button type="button" class="cta" id="openAppBtn">바로 체험하기</button>
+  <a class="cta" href="https://oranganman.site/downloads/potato-meet.apk" id="openAppBtn">바로 체험하기</a>
 </nav>
-
-<!-- Usage Guide Popup Modal (opens when "사용법" is clicked) -->
-<div class="guide-modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
-  <div class="guide-modal-shell">
-    <div class="guide-modal-top">
-      <div>
-        <span class="badge" style="margin-bottom:4px">사용 흐름 1 → 6</span>
-        <h2 id="guideModalTitle" style="font-size:clamp(20px,3vw,28px)">한눈에 보는 앱 사용법</h2>
-      </div>
-      <button type="button" class="app-close-btn" id="closeGuideBtn">닫기 ✕</button>
-    </div>
-    <div class="guide-modal-body">
-      <div class="help-flow">
-        <div class="help-card" data-jump-stage="0.16">
-          <div class="help-card-head">
-            <div class="help-step">01</div>
-            <div class="help-title-group">
-              <span class="help-en">Plant a date</span>
-              <span class="help-ko">날짜를 심어요</span>
-            </div>
-          </div>
-          <p>모임 이름과 후보 날짜를 고르고 흙 위에 첫 약속 날짜를 심어 시작해요.</p>
-        </div>
-        <div class="help-arrow" aria-hidden="true">↓</div>
-
-        <div class="help-card" data-jump-stage="0.34">
-          <div class="help-card-head">
-            <div class="help-step">02</div>
-            <div class="help-title-group">
-              <span class="help-en">Gather friends</span>
-              <span class="help-ko">친구들이 모여요</span>
-            </div>
-          </div>
-          <p>초대 링크로 친구들을 모으고 함께 일정을 맞출 멤버들이 한자리에 모여요.</p>
-        </div>
-        <div class="help-arrow" aria-hidden="true">↓</div>
-
-        <div class="help-card" data-jump-stage="0.50">
-          <div class="help-card-head">
-            <div class="help-step">03</div>
-            <div class="help-title-group">
-              <span class="help-en">Paint free time</span>
-              <span class="help-ko">가능 시간을 칠해요</span>
-            </div>
-          </div>
-          <p>30분·60분 단위와 가능/불가 선택으로 내가 되는 시간과 심야 불가 시간을 칠해요.</p>
-        </div>
-        <div class="help-arrow" aria-hidden="true">↓</div>
-
-        <div class="help-card" data-jump-stage="0.68">
-          <div class="help-card-head">
-            <div class="help-step">04</div>
-            <div class="help-title-group">
-              <span class="help-en">Spot overlap</span>
-              <span class="help-ko">겹치는 날을 찾아요</span>
-            </div>
-          </div>
-          <p>노란 스캔 라인이 지나가며 요일별 가능 인원을 세고 금요일·토요일을 환하게 비춰요.</p>
-        </div>
-        <div class="help-arrow" aria-hidden="true">↓</div>
-
-        <div class="help-card" data-jump-stage="0.82">
-          <div class="help-card-head">
-            <div class="help-step">05</div>
-            <div class="help-title-group">
-              <span class="help-en">Vote together</span>
-              <span class="help-ko">같이 투표해요</span>
-            </div>
-          </div>
-          <p>투표가 쌓일 때마다 감자새싹 잎사귀가 커지며 금요일 3명, 토요일 5명 투표 흐름을 보여줘요.</p>
-        </div>
-        <div class="help-arrow" aria-hidden="true">↓</div>
-
-        <div class="help-card" data-jump-open-app="1">
-          <div class="help-card-head">
-            <div class="help-step">06</div>
-            <div class="help-title-group">
-              <span class="help-en">Lock the date</span>
-              <span class="help-ko">약속이 정해져요</span>
-            </div>
-          </div>
-          <p>최종 날짜를 확정하고 캘린더·알림 설정과 함께 모임 일정을 깔끔하게 마무리해요.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Full Interactive Potato Meet App Simulator Modal -->
-<div class="app-modal-backdrop" id="appModal" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
-  <div class="app-phone-shell">
-    <div class="app-modal-top">
-      <div class="app-modal-title" id="appModalTitle">
-        <img class="potato-mascot-badge" id="modalMascotImg" alt="potato meet 로고" style="width:22px;height:22px;border-radius:6px">
-        <span>potato meet 앱 체험</span>
-      </div>
-      <button type="button" class="app-close-btn" id="closeAppBtn">닫기 ✕</button>
-    </div>
-    <div class="app-body" id="appRoot"></div>
-  </div>
-</div>
 
 <section class="stage" id="top">
   <div class="sticky" id="film">
     <canvas id="cv" aria-label="감자밭 단면: 산과 지형 아래 흙 속에서 감자들이 일정을 맞추고 좋은 날에 싹이 트는 장면"></canvas>
     <div class="copy" id="copy">
-      <article><h2>Plant<br>a date</h2><div class="ko-sub">날짜를 심어요</div></article>
-      <article><h2>Gather<br>friends</h2><div class="ko-sub">친구들이 모여요</div></article>
-      <article><h2>Paint<br>free time</h2><div class="ko-sub">가능 시간을 칠해요</div></article>
-      <article><h2>Spot<br>overlap</h2><div class="ko-sub">겹치는 날을 찾아요</div></article>
-      <article><h2>Vote<br>together</h2><div class="ko-sub">같이 투표해요</div></article>
-      <article><h2>Lock<br>the date</h2><div class="ko-sub">약속이 정해져요</div></article>
+      <article><h2>Plant a date</h2><div class="ko-sub">날짜를 심어요</div></article>
+      <article><h2>Gather friends</h2><div class="ko-sub">친구들이 모여요</div></article>
+      <article><h2>Paint free time</h2><div class="ko-sub">가능 시간을 칠해요</div></article>
+      <article><h2>Spot overlap</h2><div class="ko-sub">겹치는 날을 찾아요</div></article>
+      <article><h2>Vote together</h2><div class="ko-sub">같이 투표해요</div></article>
+      <article><h2>Lock the date</h2><div class="ko-sub">약속이 정해져요</div></article>
     </div>
     <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <svg class="mask-svg" id="mask" aria-hidden="true">
@@ -1559,71 +1532,102 @@ footer {
   <div class="wrap">
     <div class="sec-head">
       <div>
-        <h2 class="mega-heading" id="eightScreensHeading" style="font-size:clamp(34px,4.8vw,60px);margin-bottom:4px">Potato Meet</h2>
-        <p style="margin:0;font-size:13px;font-weight:700;color:var(--muted)">AI로 쉽게 조율하는 모임약속</p>
-      </div>
-      <div class="pm-pill-row">
-        <button type="button" class="app-btn" id="eightResetBtn">초기화</button>
-        <button type="button" class="cta" id="eightOpenModalBtn">앱 모달 열기</button>
+        <h2 class="pm-section-title" id="eightScreensHeading">Potato Meet</h2>
+        <p class="pm-section-sub">단톡방의 끝없는 일정 대화를 한 앱에 모으고 AI로 간편하게 모임 날짜를 추천해요</p>
       </div>
     </div>
 
-    <div class="two-screen-grid">
-      <!-- Left Screen: 내 불가능 시간 수정 -->
-      <div class="mobile-mock-card" role="region" aria-label="내 불가능 시간 수정 화면">
-        <div class="mock-top-bar">
-          <div class="mock-brand"><span class="pm-dark">potato </span><span class="pm-gold">meet</span></div>
-          <button type="button" id="eightResetDateBtn" style="border:0;background:none;font-size:12px;font-weight:800;color:#ff8f00;cursor:pointer">현재 날짜 초기화</button>
-        </div>
+    <div class="pm-visual-flow" role="region" aria-label="Potato Meet 일정 조율 전후 스마트폰 화면 비교">
+      <!-- Left: Uncoordinated group chat phone + Existing chat explanation below -->
+      <div class="pm-stage-col">
+        <div class="pm-phone-bezel">
+          <div class="pm-phone-screen">
+            <div class="pm-phone-topbar">
+              <span>9:41</span>
+              <span class="pm-phone-island" aria-hidden="true"></span>
+              <span>5G · 100%</span>
+            </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong style="font-size:18px;color:#222">내 불가능 시간 수정</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap" id="eightDateTabs"></div>
-        </div>
+            <div class="pm-chat-header-bar">
+              <span>주말 모임 단톡방</span>
+              <span>일정 미확정</span>
+            </div>
 
-        <div class="mock-seg-grid" id="eightSegGrid"></div>
+            <div class="pm-scattered-stack" aria-hidden="true">
+              <div class="pm-chat-msg">
+                <span class="pm-chat-who">도윤</span>
+                <div class="pm-mini-chat">금요일은 야근이라 힘들어요…</div>
+              </div>
+              <div class="pm-chat-msg right">
+                <div class="pm-mini-chat">그럼 토요일 저녁 어때요?</div>
+              </div>
+              <div class="pm-chat-msg">
+                <span class="pm-chat-who">서연</span>
+                <div class="pm-mini-chat">토요일은 2시~5시만 돼요!</div>
+              </div>
+              <div class="pm-chat-msg">
+                <span class="pm-chat-who">하준</span>
+                <div class="pm-mini-chat">일요일 저녁은 어떨까요?</div>
+              </div>
+              <div class="pm-chat-msg">
+                <span class="pm-chat-who">유나</span>
+                <div class="pm-mini-chat">위 대화 뭐가 맞는지 모르겠네…</div>
+              </div>
+            </div>
 
-        <div class="mock-bulk-grid">
-          <button type="button" class="mock-bulk-btn" id="eightBlock8hBtn">
-            <span>현재 8시간</span>
-            <span class="red-sub">전체 불가로 변경</span>
-          </button>
-          <button type="button" class="mock-bulk-btn" id="eightBlockAllDayBtn">
-            <span>하루 전체</span>
-            <span class="red-sub">전체 불가로 변경</span>
-          </button>
-        </div>
+            <div class="pm-unmatched-banner">아직 조율되지 않은 모임 일정</div>
 
-        <div class="mock-table-wrap">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800">
-            <span id="eightTableTitle">시간표 (08:00 ~ 16:00)</span>
-            <span style="color:#666">□ 가능 <span style="color:#ff7043">■</span> 불가</span>
+            <div class="pm-phone-homebar" aria-hidden="true"></div>
           </div>
-          <div style="display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:8px;background:#fffaf0;border:1px solid #ffe082;border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;font-weight:800;color:#4a3b32;margin-bottom:8px">
-            <span>시간</span>
-            <span>00분 ~ 30분</span>
-            <span>30분 ~ 60분</span>
-          </div>
-          <div id="eightSlotRows"></div>
         </div>
 
-        <button type="button" class="mock-primary-pill" id="eightSaveSlotsBtn">불가능 시간 저장</button>
+        <div class="pm-outside-caption">
+          <span class="pm-v-step-pill warn">기존 단톡방 대화</span>
+          <h3 class="pm-v-title">끊없이 이어지던 일정 질문과 조율 혼선</h3>
+          <p class="pm-v-desc">"언제 돼?"를 반복하고 바뀐 일정을 놓치면서 모임 날짜가 끝내 정해지지 않던 기존 단톡방 대화예요.</p>
+        </div>
       </div>
 
-      <!-- Right Screen: AI 결과 화면 ✨ -->
-      <div class="mobile-mock-card" role="region" aria-label="AI 결과 화면">
-        <div class="mock-top-bar">
-          <div class="mock-brand"><span class="pm-dark">potato </span><span class="pm-gold">meet</span></div>
-          <span class="pm-status-pill" id="eightVoteCountPill">참여 8명</span>
+      <!-- Right: Phone with "AI조율 완료!" alert inside screen + Explanation below -->
+      <div class="pm-stage-col">
+        <div class="pm-phone-bezel done-phone">
+          <div class="pm-phone-screen done-screen">
+            <div class="pm-phone-topbar">
+              <span>9:41</span>
+              <span class="pm-phone-island" aria-hidden="true"></span>
+              <span>5G · 100%</span>
+            </div>
+
+            <div class="pm-ai-alert-box" role="status" aria-label="AI조율 완료 알림">
+              <span class="pm-ai-alert-badge">🥔 Potato Meet 알림</span>
+              <div class="pm-ai-alert-title">AI조율 완료!</div>
+              <div class="pm-ai-alert-sub">참여 멤버의 가능 시간을 분석해 최적의 모임 날짜를 추천했어요.</div>
+            </div>
+
+            <div class="pm-done-card-ui">
+              <span class="pm-done-tag">● AI 추천 모임 날짜</span>
+              <div class="pm-done-time">12월 5일(토) 18:00 ~ 20:00</div>
+              <div class="pm-done-sub">6명 중 5명 참석 가능 · 가장 겹치는 시간대 추천</div>
+            </div>
+
+            <!-- Clean SVG checkmark emblem inside AI completed app screen -->
+            <svg viewBox="0 0 220 62" width="100%" height="60" role="img" aria-label="AI 일정 추천 완료 표시">
+              <rect x="4" y="4" width="212" height="54" rx="15" fill="#e6f7e4" stroke="#49ab47" stroke-width="2"/>
+              <circle cx="34" cy="31" r="14" fill="#49ab47"/>
+              <path d="M27.5 31.5l4.8 4.8 8.5-9.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="58" y="28" font-family="Noto Sans KR, sans-serif" font-size="12" font-weight="900" fill="#1e561d">AI 일정 추천 완료</text>
+              <text x="58" y="43" font-family="Noto Sans KR, sans-serif" font-size="11" font-weight="700" fill="#3a6b39">채팅 스크롤 없이 바로 확인</text>
+            </svg>
+
+            <div class="pm-phone-homebar" aria-hidden="true"></div>
+          </div>
         </div>
 
-        <div>
-          <strong style="font-size:20px;color:#222">AI 결과 화면 ✨</strong>
+        <div class="pm-outside-caption">
+          <span class="pm-v-step-pill green">AI 일정 추천</span>
+          <h3 class="pm-v-title">번거로운 조율 끝, 편한 약속 완성!</h3>
+          <p class="pm-v-desc">번거로운 대화나 채팅을 뒤질 필요도 없이 AI가 모임 날짜를 추천해줘요</p>
         </div>
-
-        <div style="display:grid;gap:10px" id="eightAiCandidateList"></div>
-
-        <button type="button" class="mock-primary-pill" id="eightConfirmFinalBtn">이 시간으로 최종 확정하기</button>
       </div>
     </div>
   </div>
@@ -1673,7 +1677,7 @@ footer {
     <div class="big" id="big"><div class="word">POTATO</div><div class="word">MEET</div></div>
     <div class="foot">
       <div><h3>Potato Meet</h3>날짜 고르기부터 시간 맞추기, 투표와 일정 확정까지 도와주는 모임 앱이에요.</div>
-      <div><h3>둘러보기</h3><a href="#top">이야기</a><a href="#chatChaos">단톡방 비교</a><a href="#eightScreens">8명 참여 화면</a><a href="#guidePopup" id="footerGuideBtn">사용법</a><a href="#slice">다섯 겹</a><a href="#poke">찌르기</a></div>
+      <div><h3>둘러보기</h3><a href="#top">이야기</a><a href="#chatChaos">단톡방 비교</a><a href="#eightScreens">8명 참여 화면</a><a href="#slice" id="footerGuideBtn">사용법</a><a href="#slice">다섯 겹</a><a href="#poke">찌르기</a></div>
       <div><h3>안내</h3><span>화면의 이름, 인원, 투표 수는 예시예요.</span><span>글자를 누르거나 마우스를 움직여 보세요.</span></div>
     </div>
     <div class="fine">Potato Meet · 쉽고 즐거운 모임 일정 맞추기</div>
@@ -1762,58 +1766,24 @@ footer {
     }, 360);
   }
 
-  function closeGuidePopup() {
-    const gm = $('#guideModal');
-    if (gm) gm.classList.remove('open');
+  function renderQrImage() {
+    const box = $('#qrCodeBox');
+    if (!box) return;
+    box.innerHTML = '<img src="qr_2.png" alt="Potato Meet QR 코드">';
   }
 
-  function openGuidePopup() {
-    const gm = $('#guideModal');
-    if (gm) gm.classList.add('open');
+  function openQrModal() {
+    renderQrImage();
+    const modal = $('#appModal');
+    if (modal) modal.classList.add('open');
   }
 
-  ['#openGuideBtn', '#footerGuideBtn'].forEach(sel => {
-    const trigger = $(sel);
-    if (trigger) {
-      trigger.addEventListener('click', e => {
-        e.preventDefault();
-        openGuidePopup();
-      });
-    }
-  });
-
-  const closeGuideBtn = $('#closeGuideBtn');
-  if (closeGuideBtn) closeGuideBtn.addEventListener('click', closeGuidePopup);
-
-  const guideModal = $('#guideModal');
-  if (guideModal) {
-    guideModal.addEventListener('click', e => {
-      if (e.target === guideModal) closeGuidePopup();
-    });
+  function closeQrModal() {
+    const modal = $('#appModal');
+    if (modal) modal.classList.remove('open');
   }
 
-  document.querySelectorAll('[data-jump-stage]').forEach(card => {
-    card.addEventListener('click', () => {
-      const targetP = parseFloat(card.dataset.jumpStage || '0.16');
-      closeGuidePopup();
-      window.scrollTo({ top: stage.offsetTop, behavior: 'smooth' });
-      setTimeout(() => {
-        animateToProgress(targetP, 2600);
-        if (targetP >= 0.8) {
-          setTimeout(() => triggerLiveVoteSequence(), 500);
-        }
-      }, 280);
-    });
-  });
-
-  document.querySelectorAll('[data-jump-open-app]').forEach(card => {
-    card.addEventListener('click', () => {
-      closeGuidePopup();
-      pmApp.toast = '';
-      $('#appModal').classList.add('open');
-      renderPmApp();
-    });
-  });
+  renderQrImage();
 
   /* 2. Scroll/Click-synced canvas potato field story with mountains, terrain trees/grass, and Saturday vote spotlight */
   const names = ['방장', '민지', '도윤', '서연', '하준', '유나'];
@@ -2238,16 +2208,16 @@ footer {
     ctx.fillRect(0, 0, W, hy + 24);
 
     const bedGrad = ctx.createLinearGradient(0, hy + 14, 0, H);
-    bedGrad.addColorStop(0, '#c68a54');
-    bedGrad.addColorStop(.25, '#a86e3e');
-    bedGrad.addColorStop(1, '#754926');
+    bedGrad.addColorStop(0, '#9c6334');
+    bedGrad.addColorStop(.32, '#784620');
+    bedGrad.addColorStop(1, '#4e2b11');
     ctx.fillStyle = bedGrad;
     ctx.fillRect(0, hy + 14, W, H - hy - 14);
 
     for (const clod of soilClods) {
       ctx.fillStyle = clod.hi
-        ? 'rgba(255, 232, 185, .15)'
-        : (clod.dark ? 'rgba(42, 27, 16, .22)' : 'rgba(255, 244, 214, .11)');
+        ? 'rgba(255, 224, 165, .13)'
+        : (clod.dark ? 'rgba(30, 16, 7, .32)' : 'rgba(235, 205, 162, .1)');
       ctx.beginPath();
       ctx.ellipse(clod.x * W, hy + 34 + clod.y * (H - hy - 40), clod.w, clod.h, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -2256,7 +2226,7 @@ footer {
       ctx.save();
       ctx.translate(pb.x * W, hy + 42 + pb.y * (H - hy - 48));
       ctx.rotate(pb.ang);
-      ctx.fillStyle = pb.tone > .5 ? 'rgba(245, 232, 208, .3)' : 'rgba(65, 42, 24, .28)';
+      ctx.fillStyle = pb.tone > .5 ? 'rgba(235, 212, 178, .24)' : 'rgba(42, 24, 11, .38)';
       ctx.beginPath();
       ctx.ellipse(0, 0, pb.r * 1.35, pb.r * .78, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -2875,7 +2845,7 @@ footer {
     return [month, parseInt(dayMatch[0], 10)];
   }
 
-  /* 7. 8-Participant Two-Screen Live State */
+  /* 7. QR Modal Open/Close Triggers */
   const EIGHT_PARTICIPANTS = ['관리자', '민지', '도윤', '서연', '하준', '유나', '지우', '태현'];
   const EIGHT_DATES = ['12.29(화)', '12.30(수)', '12.31(목)'];
   const EIGHT_SEGMENTS = [
@@ -3084,13 +3054,6 @@ footer {
       if (btn.id === 'eightSaveSlotsBtn') {
         syncEightCandidatesFromSlots();
         renderEightScreens();
-        if ($('#appModal')) {
-          pmApp.loggedInNickname = '관리자';
-          pmApp.loggedInId = pmApp.adminAccount.id;
-          pmApp.toast = `${eightState.activeDate} 불가 시간이 저장되고 8명 기준 AI 후보가 갱신되었습니다.`;
-          $('#appModal').classList.add('open');
-          renderPmApp();
-        }
         return;
       }
 
@@ -3120,13 +3083,6 @@ footer {
         const chosen = eightState.candidates.find(c => c.id === eightState.selectedCandidateId) || eightState.candidates[0];
         eightState.confirmedText = chosen.timeStr;
         renderEightScreens();
-        if ($('#appModal')) {
-          pmApp.loggedInNickname = '관리자';
-          pmApp.loggedInId = pmApp.adminAccount.id;
-          pmApp.toast = `8명 모임 최종 확정: ${chosen.timeStr}`;
-          $('#appModal').classList.add('open');
-          renderPmApp();
-        }
         return;
       }
 
@@ -3156,1086 +3112,20 @@ footer {
         return;
       }
 
-      if (btn.id === 'eightOpenModalBtn' && $('#appModal')) {
-        pmApp.loggedInNickname = '관리자';
-        pmApp.loggedInId = pmApp.adminAccount.id;
-        pmApp.screen = 'ai_result';
-        pmApp.toast = '8명 참여 모임 데이터가 연결되었습니다.';
-        $('#appModal').classList.add('open');
-        renderPmApp();
+      if (btn.id === 'eightOpenModalBtn') {
+        window.location.href = 'https://oranganman.site/downloads/potato-meet.apk';
       }
     });
   }
 
   renderEightScreens();
 
-  /* 8. Full Interactive Potato Meet App Simulator State & Logic */
-  function buildDefaultAiCandidates(selectedDates, participants) {
-    const total = Math.max(8, (participants && participants.length) || 8);
-    const d1 = (selectedDates && selectedDates[0]) || '12.29(화)';
-    const d2 = (selectedDates && selectedDates[1]) || '12.30(수)';
-    const d3 = (selectedDates && selectedDates[2]) || '12.31(목)';
-    return [
-      { id: 0, rankLabel: '1위 (최적 추천)', timeStr: `${d1} 19:00 ~ 20:30`, availableCount: Math.max(1, total - 2), totalCount: total, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
-      { id: 1, rankLabel: '2위', timeStr: `${d2} 18:30 ~ 20:00`, availableCount: Math.max(1, total - 1), totalCount: total, voterNames: ['도윤', '하준'] },
-      { id: 2, rankLabel: '3위', timeStr: `${d3} 20:00 ~ 21:30`, availableCount: Math.max(1, total - 2), totalCount: total, voterNames: ['유나'] }
-    ];
-  }
-
-  function buildPresetUnavailableSlots(dates) {
-    const targetDates = (dates && dates.length) ? dates : ['11.14(토)'];
-    const slots = [];
-    targetDates.forEach(dateStr => {
-      for (let h = 0; h < 6; h++) {
-        slots.push({ id: `${dateStr}-${h}-0-preset`, dateStr, startHour: h, startMin: 0, endHour: h, endMin: 30, isPreset: true });
-        slots.push({ id: `${dateStr}-${h}-30-preset`, dateStr, startHour: h, startMin: 30, endHour: h + 1, endMin: 0, isPreset: true });
-      }
-    });
-    return slots;
-  }
-
-  function applyPresetToRoomSlots(currentSlots, selectedDates, enabled) {
-    const withoutPreset = (currentSlots || []).filter(s => !s.isPreset);
-    if (!enabled) return withoutPreset;
-    const presetSlots = buildPresetUnavailableSlots(selectedDates).filter(preset =>
-      !withoutPreset.some(u => u.dateStr === preset.dateStr && u.startHour === preset.startHour && u.startMin === preset.startMin)
-    );
-    return [...withoutPreset, ...presetSlots];
-  }
-
-  const pmApp = {
-    screen: 'login',
-    adminAccount: { nickname: '관리자', id: 'admin@potatomeet.app', pw: '••••••••', twoFactorCode: '', profileImageUrl: '' },
-    registeredAccounts: [],
-    loggedInNickname: '',
-    loggedInId: '',
-    loggedInProfileUrl: '',
-    loginId: '',
-    loginPw: '',
-    login2Fa: '',
-    loginPwVisible: false,
-    loginError: '',
-    suNick: '',
-    suId: '',
-    suPw: '',
-    suPwConfirm: '',
-    su2Fa: '',
-    suPwVisible: false,
-    suPwConfirmVisible: false,
-    suError: '',
-    friendsList: [
-      { id: 1, name: '민지', isFavorite: true },
-      { id: 2, name: '도윤', isFavorite: true },
-      { id: 3, name: '서연', isFavorite: false },
-      { id: 4, name: '하준', isFavorite: false },
-      { id: 5, name: '유나', isFavorite: false },
-      { id: 6, name: '지우', isFavorite: false },
-      { id: 7, name: '태현', isFavorite: false }
-    ],
-    newFriendInput: '',
-    allNotificationsEnabled: true,
-    dateAlarmStates: {},
-    timeUnitMinutes: 30,
-    defaultUnavailablePresetEnabled: false,
-    selectAvailableModeEnabled: false,
-    showHomeCalendarEnabled: false,
-    calYear: 2026,
-    calMonth: 12,
-    roomTitleInput: '',
-    roomDescInput: '',
-    selectedDatesList: [],
-    roomsList: [
-      {
-        id: 101,
-        title: '주말 저녁 8인 모임',
-        description: '8명이 함께 맞추는 저녁 약속',
-        selectedDates: ['12.29(화)', '12.30(수)', '12.31(목)'],
-        hostName: '관리자',
-        ownerId: 'admin@potatomeet.app',
-        participants: ['관리자', '민지', '도윤', '서연', '하준', '유나', '지우', '태현'],
-        unavailableSlots: [
-          { id: '12.29(화)-19-0', dateStr: '12.29(화)', startHour: 19, startMin: 0, endHour: 19, endMin: 30, isPreset: false },
-          { id: '12.29(화)-19-30', dateStr: '12.29(화)', startHour: 19, startMin: 30, endHour: 20, endMin: 0, isPreset: false }
-        ],
-        aiCandidates: [
-          { id: 0, rankLabel: '1위 (최적 추천)', timeStr: '12.29(화) 19:00 ~ 20:30', availableCount: 6, totalCount: 8, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
-          { id: 1, rankLabel: '2위', timeStr: '12.30(수) 18:30 ~ 20:00', availableCount: 7, totalCount: 8, voterNames: ['도윤', '하준'] },
-          { id: 2, rankLabel: '3위', timeStr: '12.31(목) 20:00 ~ 21:30', availableCount: 6, totalCount: 8, voterNames: ['유나'] }
-        ],
-        isConfirmed: false,
-        finalAiTime: ''
-      }
-    ],
-    currentRoomId: 101,
-    editTabDate: '12.29(화)',
-    editTimePage: 1,
-    aiSelectedIdx: 0,
-    draftNick: '',
-    toast: ''
-  };
-
-  let toastTimer = null;
-  function showPmToast(msg) {
-    pmApp.toast = msg;
-    renderPmApp();
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      pmApp.toast = '';
-      renderPmApp();
-    }, 2800);
-  }
-
-  function getCurrentRoom() {
-    return pmApp.roomsList.find(r => r.id === pmApp.currentRoomId) || null;
-  }
-
-  function updateCurrentRoom(fn) {
-    const idx = pmApp.roomsList.findIndex(r => r.id === pmApp.currentRoomId);
-    if (idx !== -1) {
-      pmApp.roomsList[idx] = fn(pmApp.roomsList[idx]);
-    }
-  }
-
-  function renderTopLogo(withBack, backActionId) {
-    return `<div style="display:flex;align-items:center;gap:10px">
-      ${withBack ? `<button type="button" data-action="${backActionId}" style="border:0;background:none;font-size:20px;font-weight:900;color:#333;cursor:pointer;padding:2px 6px">〈</button>` : ''}
-      <span style="font-size:22px;font-weight:900;letter-spacing:-0.02em">
-        <span style="color:#4a3b32">potato </span><span style="color:#ff9800">meet</span>
-      </span>
-    </div>`;
-  }
-
-  function renderSwitch(idAttr, checked, disabled = false) {
-    return `<button type="button" id="${idAttr}" class="pm-switch ${checked ? 'on' : 'off'}" ${disabled ? 'disabled' : ''} aria-pressed="${checked}">
-      <div class="pm-switch-knob"></div>
-    </button>`;
-  }
-
-  function renderCalendarCard(rooms, innerBg, innerBorder, showConfirmedList, showLegend) {
-    const todayYear = 2026, todayMonth = 11, todayDay = 30;
-    const confirmedRooms = rooms.filter(r => r.isConfirmed);
-    const confirmedSet = new Set(
-      confirmedRooms.map(r => parseMonthDayFromTimeStr(r.finalAiTime)).filter(Boolean).map(([m, d]) => `${m}-${d}`)
-    );
-
-    const firstDow = new Date(pmApp.calYear, pmApp.calMonth - 1, 1).getDay();
-    const daysInMonth = new Date(pmApp.calYear, pmApp.calMonth, 0).getDate();
-    const cells = Array(firstDow).fill(null);
-    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-    while (cells.length % 7 !== 0) cells.push(null);
-
-    const rowsHtml = [];
-    for (let i = 0; i < cells.length; i += 7) {
-      const week = cells.slice(i, i + 7);
-      rowsHtml.push(`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px">
-        ${week.map(day => {
-          if (!day) return `<div style="height:38px"></div>`;
-          const isToday = pmApp.calYear === todayYear && pmApp.calMonth === todayMonth && day === todayDay;
-          const hasMeeting = confirmedSet.has(`${pmApp.calMonth}-${day}`);
-          const matchedRoom = hasMeeting ? confirmedRooms.find(r => {
-            const parsed = parseMonthDayFromTimeStr(r.finalAiTime);
-            return parsed && parsed[0] === pmApp.calMonth && parsed[1] === day;
-          }) : null;
-
-          return `<div ${matchedRoom ? `data-open-room="${matchedRoom.id}"` : ''} style="height:38px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${isToday ? '#ffd54f' : 'transparent'};border:${hasMeeting ? '1.5px solid #ffd54f' : '1.5px solid transparent'};cursor:${matchedRoom ? 'pointer' : 'default'}">
-            ${hasMeeting ? `<span style="width:5px;height:5px;border-radius:50%;background:#e53935;margin-bottom:1px"></span>` : ''}
-            <span style="font-size:13px;font-weight:${isToday || hasMeeting ? '700' : '500'};color:#222">${day}</span>
-          </div>`;
-        }).join('')}
-      </div>`);
-    }
-
-    const legendHtml = showLegend ? `
-      <div style="display:flex;gap:14px;align-items:center;margin-top:10px;padding:0 4px;font-size:11px;color:#555">
-        <span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#ffd54f"></i>현재 날짜</span>
-        <span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid #ffd54f"></i>약속 있는 날짜</span>
-      </div>` : '';
-
-    const listHtml = showConfirmedList ? `
-      <div style="margin-top:14px">
-        <div style="font-size:14px;font-weight:700;color:#333;margin-bottom:8px">확정된 모임 (${confirmedRooms.length}건)</div>
-        ${confirmedRooms.length === 0
-          ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">아직 확정된 약속이 없습니다.</div>`
-          : confirmedRooms.map(room => `
-            <div class="app-card" data-open-room="${room.id}" style="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:6px;cursor:pointer">
-              <span style="width:7px;height:7px;border-radius:50%;background:#e53935;flex-shrink:0"></span>
-              <div style="flex:1">
-                <div style="font-size:14px;font-weight:700;color:#333">${room.title}</div>
-                <div style="font-size:12px;color:#666">${room.finalAiTime}</div>
-              </div>
-              <span style="color:#aaa;font-size:13px">〉</span>
-            </div>`).join('')}
-      </div>` : '';
-
-    return `<div style="background:${innerBg};border:1px solid ${innerBorder};border-radius:20px;padding:12px;box-shadow:0 2px 8px rgba(42,27,16,.04)">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <button type="button" data-action="calPrev" style="border:0;background:none;font-size:20px;color:#222;cursor:pointer;padding:2px 8px">&lt;</button>
-        <span style="font-size:16px;font-weight:700;color:#222">${pmApp.calYear}년 ${pmApp.calMonth}월</span>
-        <button type="button" data-action="calNext" style="border:0;background:none;font-size:20px;color:#222;cursor:pointer;padding:2px 8px">&gt;</button>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px;text-align:center;font-size:12px;font-weight:700">
-        ${['일', '월', '화', '수', '목', '금', '토'].map((d, idx) => `<span style="color:${idx === 0 ? '#e53935' : '#333'}">${d}</span>`).join('')}
-      </div>
-      ${rowsHtml.join('')}
-    </div>${legendHtml}${listHtml}`;
-  }
-
-  function renderPmApp() {
-    const root = $('#appRoot');
-    if (!root) return;
-    try {
-      const toastBox = pmApp.toast ? `<div class="app-toast">${pmApp.toast}</div>` : '';
-
-      if (pmApp.screen === 'login') {
-        root.innerHTML = `${toastBox}
-          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 4px">
-            <div style="text-align:center;margin-bottom:24px">
-              <div style="font-size:30px;font-weight:900">
-                <span style="color:#4a3b32">potato </span><span style="color:#ff9800">meet</span>
-              </div>
-              <div style="font-size:13px;color:#666;margin-top:4px">함께하는 일정, 더 쉬운 약속</div>
-            </div>
-
-            <div style="display:grid;gap:10px">
-              <input class="app-input pill" id="pmLoginId" value="${pmApp.loginId}" placeholder="아이디 입력">
-              <div style="position:relative;display:flex;align-items:center">
-                <input class="app-input pill" id="pmLoginPw" type="${pmApp.loginPwVisible ? 'text' : 'password'}" value="${pmApp.loginPw}" placeholder="비밀번호 입력" style="padding-right:52px">
-                <button type="button" data-action="toggleLoginPw" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.loginPwVisible ? '숨김' : '표시'}</button>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center">
-                <button type="button" data-action="checkLogin2Fa" style="flex:0.85;height:46px;border-radius:23px;border:0;background:#ffd54f;color:#3c1e1e;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">
-                  <span style="width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #e0e0e0;display:inline-flex;align-items:center;justify-content:center;color:#4285f4;font-weight:900">G</span>
-                  <span>인증코드 확인</span>
-                </button>
-                <input class="app-input pill" id="pmLogin2Fa" value="${pmApp.login2Fa}" placeholder="인증코드 입력" style="flex:1.15;height:46px">
-              </div>
-            </div>
-
-            ${pmApp.loginError ? `<div style="margin-top:10px;text-align:center;color:#d32f2f;font-size:12px;font-weight:700">${pmApp.loginError}</div>` : ''}
-
-            <button type="button" data-action="doLogin" style="margin-top:18px;width:100%;height:48px;border-radius:24px;border:0;background:#4a3b32;color:#fff;font-size:15px;font-weight:700;cursor:pointer">로그인하기</button>
-
-            <div style="margin-top:16px;text-align:center;font-size:13px;color:#888">
-              계정이 없으신가요?
-              <button type="button" data-action="goSignup" style="border:0;background:none;color:#ffb300;font-weight:700;font-size:13px;cursor:pointer;padding:0 4px">회원가입</button>
-            </div>
-          </div>`;
-        return;
-      }
-
-      if (pmApp.screen === 'signup') {
-        root.innerHTML = `${toastBox}
-          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 4px">
-            <div style="text-align:center;font-size:20px;font-weight:700;color:#333;margin-bottom:18px">회원가입</div>
-            <div style="display:grid;gap:9px">
-              <input class="app-input pill" id="pmSuNick" value="${pmApp.suNick}" placeholder="사용할 닉네임">
-              <input class="app-input pill" id="pmSuId" value="${pmApp.suId}" placeholder="아이디">
-              <div style="position:relative;display:flex;align-items:center">
-                <input class="app-input pill" id="pmSuPw" type="${pmApp.suPwVisible ? 'text' : 'password'}" value="${pmApp.suPw}" placeholder="비밀번호" style="padding-right:52px">
-                <button type="button" data-action="toggleSuPw" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.suPwVisible ? '숨김' : '표시'}</button>
-              </div>
-              <div style="position:relative;display:flex;align-items:center">
-                <input class="app-input pill" id="pmSuPwConfirm" type="${pmApp.suPwConfirmVisible ? 'text' : 'password'}" value="${pmApp.suPwConfirm}" placeholder="비밀번호 확인" style="padding-right:52px">
-                <button type="button" data-action="toggleSuPwConfirm" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.suPwConfirmVisible ? '숨김' : '표시'}</button>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center">
-                <button type="button" data-action="sendSu2Fa" style="flex:0.88;height:46px;border-radius:23px;border:0;background:#ffd54f;color:#3c1e1e;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">
-                  <span style="width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #e0e0e0;display:inline-flex;align-items:center;justify-content:center;color:#4285f4;font-weight:900">G</span>
-                  <span>인증코드 보내기</span>
-                </button>
-                <input class="app-input pill" id="pmSu2Fa" value="${pmApp.su2Fa}" placeholder="인증코드 입력" style="flex:1.12;height:46px">
-              </div>
-            </div>
-            ${pmApp.suError ? `<div style="margin-top:10px;text-align:center;color:#d32f2f;font-size:12px;font-weight:700">${pmApp.suError}</div>` : ''}
-            <button type="button" data-action="completeSignup" style="margin-top:16px;width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">회원가입 완료</button>
-            <button type="button" data-action="goLogin" style="margin-top:10px;border:0;background:none;color:#888;font-size:13px;cursor:pointer">돌아가기</button>
-          </div>`;
-        return;
-      }
-
-      const isAdmin = pmApp.loggedInId === pmApp.adminAccount.id;
-      const visibleRooms = isAdmin ? pmApp.roomsList : pmApp.roomsList.filter(r => r.ownerId === pmApp.loggedInId);
-
-      if (pmApp.screen === 'home') {
-        const roomsHtml = visibleRooms.length === 0
-          ? `<div class="app-card" style="height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px">
-              <div style="font-size:14px;font-weight:700;color:#666">모임이 없습니다. 모임을 추가하시겠습니까?</div>
-              <button type="button" data-action="goCreateRoom" class="app-btn yolk" style="padding:9px 18px;border-radius:20px">모임 추가하기</button>
-            </div>`
-          : `<div style="display:grid;gap:10px">
-              ${visibleRooms.map(room => `
-                <div class="app-card" data-open-room="${room.id}" style="cursor:pointer">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                    <strong style="font-size:15px;color:${room.isConfirmed ? '#2e7d32' : '#333'}">${room.isConfirmed ? `[확정완료] ${room.title}` : room.title}</strong>
-                    ${room.isConfirmed ? `<span style="background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px">확정</span>` : ''}
-                  </div>
-                  <div style="font-size:12px;color:#666;margin-top:6px">${room.isConfirmed ? `📅 확정 시간: ${room.finalAiTime}` : room.description}</div>
-                </div>`).join('')}
-            </div>`;
-
-        root.innerHTML = `${toastBox}
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            ${renderTopLogo(false, '')}
-            <button type="button" data-action="goMyPage" style="border:0;background:none;font-size:13px;font-weight:700;color:#555;cursor:pointer;padding:4px">MY</button>
-          </div>
-          ${pmApp.showHomeCalendarEnabled ? renderCalendarCard(visibleRooms, '#faf6ee', '#eae2d3', false, false) : ''}
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
-            <strong style="font-size:15px;color:#333">모임 현황</strong>
-            <span style="font-size:12px;color:#888">더보기</span>
-          </div>
-          ${roomsHtml}
-          <div style="display:flex;justify-content:flex-end;margin-top:auto;padding-top:8px">
-            <button type="button" data-action="goCreateRoom" class="app-btn yolk" style="padding:11px 18px;border-radius:24px;font-size:13px;box-shadow:0 4px 12px rgba(255,213,79,.45)">+ 모임 만들기</button>
-          </div>`;
-        return;
-      }
-
-      if (pmApp.screen === 'create_room') {
-        const allDays = Array.from({ length: 30 }, (_, i) => i + 1);
-        const rows = [];
-        for (let i = 0; i < allDays.length; i += 7) {
-          const week = allDays.slice(i, i + 7);
-          rows.push(`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px">
-            ${week.map(day => {
-              const dayStr = `11.${String(day).padStart(2, '0')}`;
-              const dow = ['(일)', '(월)', '(화)', '(수)', '(목)', '(금)', '(토)'][day % 7];
-              const fullTag = `${dayStr}${dow}`;
-              const sel = pmApp.selectedDatesList.includes(fullTag);
-              return `<button type="button" data-toggle-date="${fullTag}" style="height:34px;border-radius:50%;border:0;background:${sel ? '#ff8f00' : 'transparent'};color:${sel ? '#fff' : '#000'};font-size:12px;font-weight:${sel ? '700' : '400'};cursor:pointer">${day}</button>`;
-            }).join('')}
-          </div>`);
-        }
-
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goHome')}
-          <div class="app-card" style="display:grid;gap:10px">
-            <div style="font-size:12px;font-weight:700;color:#555">모임 이름 *</div>
-            <input class="app-input" id="pmRoomTitle" value="${pmApp.roomTitleInput}" placeholder="모임 이름을 입력해주세요">
-            <div style="font-size:12px;font-weight:700;color:#555">모임 설명</div>
-            <input class="app-input" id="pmRoomDesc" value="${pmApp.roomDescInput}" placeholder="모임에 대한 간단한 설명">
-            <div style="display:flex;justify-content:space-between;align-items:baseline">
-              <span style="font-size:12px;font-weight:700;color:#555">모임 날짜 *</span>
-              <span style="font-size:11px;color:#888">날짜를 선택해 주세요.</span>
-            </div>
-            <div style="background:#fffaf0;border:1px solid #ffe082;border-radius:12px;padding:10px">
-              <div style="font-size:14px;font-weight:700;color:#4a3b32;margin-bottom:8px">〈 2026년 11월 〉</div>
-              <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:700;color:#888;margin-bottom:4px">
-                ${['일', '월', '화', '수', '목', '금', '토'].map(d => `<span>${d}</span>`).join('')}
-              </div>
-              ${rows.join('')}
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span style="font-size:12px;font-weight:700;color:#ff8f00">선택한 날짜 ${pmApp.selectedDatesList.length}개</span>
-              <button type="button" data-action="clearDates" style="border:0;background:none;font-size:12px;color:#888;cursor:pointer">초기화</button>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${pmApp.selectedDatesList.map(dt => `<span style="background:#ffecb3;color:#3c1e1e;font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px">${dt}</span>`).join('')}
-            </div>
-          </div>
-          <button type="button" data-action="createRoomSubmit" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">모임 만들기</button>`;
-        return;
-      }
-
-      if (pmApp.screen === 'room_detail') {
-        const room = getCurrentRoom();
-        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
-        const sortedSlots = [...room.unavailableSlots].sort((a, b) =>
-          a.dateStr.localeCompare(b.dateStr) || (a.startHour - b.startHour) || (a.startMin - b.startMin)
-        );
-
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goHome')}
-          <div class="app-card" style="display:grid;gap:12px">
-            <div>
-              <div style="font-size:18px;font-weight:700;color:#333">${room.title}</div>
-              <div style="font-size:12px;color:#666;margin-top:2px">${room.description}</div>
-            </div>
-
-            <div style="background:#fffaf0;border:1px solid #ffecb3;border-radius:14px;padding:12px">
-              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:8px">
-                <span style="color:#4a3b32">후보 날짜</span>
-                <span style="color:#ff8f00">후보일 ${room.selectedDates.length}개</span>
-              </div>
-              <div style="display:flex;gap:8px;overflow-x:auto">
-                ${room.selectedDates.length === 0
-                  ? `<span style="font-size:12px;color:#999">선택된 후보 날짜가 없습니다.</span>`
-                  : room.selectedDates.map(tag => {
-                    const monthP = tag.split('.')[0] || '12';
-                    const afterDot = tag.split('.')[1] || '29(화)';
-                    const dayP = afterDot.split('(')[0] || '29';
-                    const dowP = (afterDot.split('(')[1] || '화)').replace(')', '');
-                    return `<div style="min-width:60px;background:#fff;border:1px solid #ffe082;border-radius:12px;overflow:hidden;text-align:center">
-                      <div style="background:#ffb300;color:#fff;font-size:10px;font-weight:700;padding:2px 0">${monthP}월</div>
-                      <div style="font-size:10px;font-weight:700;color:${dowP === '일' ? '#d32f2f' : (dowP === '토' ? '#1976d2' : '#666')};margin-top:4px">${dowP}</div>
-                      <div style="font-size:16px;font-weight:900;color:#333;padding-bottom:5px">${dayP}</div>
-                    </div>`;
-                  }).join('')}
-              </div>
-            </div>
-
-            <div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
-                <span>현재 참여자</span>
-                <span style="color:#888;font-size:12px">${room.participants.length}명</span>
-              </div>
-              ${room.participants.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px">
-                <span style="color:#666">${m === room.hostName ? '방장' : '참여자'}</span>
-                <span style="background:#fff3e0;color:#ff8f00;font-weight:700;padding:3px 9px;border-radius:8px">${m}</span>
-              </div>`).join('')}
-            </div>
-
-            <button type="button" data-action="inviteKakao" style="width:100%;height:44px;border-radius:22px;border:0;background:#ffee58;color:#3c1e1e;font-size:13px;font-weight:700;cursor:pointer">💛 카카오톡으로 친구 초대</button>
-
-            <div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
-                <span>${pmApp.selectAvailableModeEnabled ? '내 가능/불가 시간' : '내 불가능 시간'}</span>
-                <span style="color:#ff8f00;font-size:12px">총 ${room.unavailableSlots.length}개 불가 구간</span>
-              </div>
-              ${sortedSlots.length === 0
-                ? `<div style="font-size:12px;color:#888">설정된 불가능 시간이 없습니다.</div>`
-                : `<div style="display:grid;gap:5px;max-height:130px;overflow-y:auto">
-                    ${sortedSlots.map(s => `<div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;border:1px solid #ffe082;background:#fffdf9;font-size:12px">
-                      <strong>${s.dateStr}</strong>
-                      <strong style="color:#e65100">${String(s.startHour).padStart(2, '0')}:${String(s.startMin).padStart(2, '0')} ~ ${String(s.endHour).padStart(2, '0')}:${String(s.endMin).padStart(2, '0')}</strong>
-                    </div>`).join('')}
-                  </div>`}
-            </div>
-
-            <button type="button" data-action="goEditUnavailable" style="width:100%;height:44px;border-radius:22px;border:0;background:#8d6e63;color:#fff;font-size:13px;font-weight:700;cursor:pointer">
-              내 불가능 시간 수정하기 (${pmApp.timeUnitMinutes}분 기준)
-            </button>
-          </div>
-          <button type="button" data-action="goAiResult" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">AI 추천 시간 투표 화면 열기 ✨</button>`;
-        return;
-      }
-
-      if (pmApp.screen === 'edit_unavailable') {
-        const room = getCurrentRoom();
-        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
-        const dateList = (room.selectedDates && room.selectedDates.length) ? room.selectedDates : ['12.29(화)'];
-        if (!dateList.includes(pmApp.editTabDate)) pmApp.editTabDate = dateList[0];
-        const pageRanges = [[0, 8], [8, 16], [16, 24]];
-        const [startH, endH] = pageRanges[pmApp.editTimePage] || [8, 16];
-        const hours = Array.from({ length: endH - startH }, (_, idx) => startH + idx);
-
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goRoomDetail')}
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong style="font-size:17px;color:#333">내 불가능 시간 수정 (${pmApp.timeUnitMinutes}분)</strong>
-            <button type="button" data-clear-date="${pmApp.editTabDate}" style="border:0;background:none;font-size:12px;font-weight:700;color:#ff8f00;cursor:pointer">현재 날짜 초기화</button>
-          </div>
-
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${dateList.map(dt => `<button type="button" data-pick-edit-date="${dt}" style="padding:5px 11px;border-radius:999px;border:0;background:${dt === pmApp.editTabDate ? '#ff8f00' : '#f3efe6'};color:${dt === pmApp.editTabDate ? '#fff' : '#4a3b32'};font-size:12px;font-weight:700;cursor:pointer">${dt}</button>`).join('')}
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
-            ${[[0, '00~08시'], [1, '08~16시'], [2, '16~24시']].map(([pIdx, lbl]) => `<button type="button" data-pick-page="${pIdx}" class="app-btn ${pmApp.editTimePage === pIdx ? 'yolk' : ''}">${lbl}</button>`).join('')}
-          </div>
-
-          <div class="app-card" style="display:grid;gap:6px;max-height:300px;overflow-y:auto">
-            ${hours.map(h => {
-              const hLbl = `${String(h).padStart(2, '0')}시`;
-              if (pmApp.timeUnitMinutes === 60) {
-                const blocked60 = room.unavailableSlots.some(s => s.dateStr === pmApp.editTabDate && s.startHour === h);
-                return `<div style="display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center">
-                  <span style="font-size:12px;font-weight:700;color:#4a3b32">${hLbl}</span>
-                  <button type="button" data-slot-toggle="${pmApp.editTabDate}|${h}|0" style="padding:8px;border-radius:10px;border:1px solid ${blocked60 ? '#ff8a65' : '#e0e0e0'};background:${blocked60 ? '#ffccbc' : '#f7f7f7'};color:${blocked60 ? '#bf360c' : '#333'};font-size:12px;font-weight:700;cursor:pointer">${blocked60 ? '불가 (00~60분)' : '가능 (00~60분)'}</button>
-                </div>`;
-              }
-              return `<div style="display:grid;grid-template-columns:52px 1fr 1fr;gap:6px;align-items:center">
-                <span style="font-size:12px;font-weight:700;color:#4a3b32">${hLbl}</span>
-                ${[0, 30].map(m => {
-                  const blocked = room.unavailableSlots.some(s => s.dateStr === pmApp.editTabDate && s.startHour === h && s.startMin === m);
-                  return `<button type="button" data-slot-toggle="${pmApp.editTabDate}|${h}|${m}" style="padding:8px 4px;border-radius:10px;border:1px solid ${blocked ? '#ff8a65' : '#e0e0e0'};background:${blocked ? '#ffccbc' : '#f7f7f7'};color:${blocked ? '#bf360c' : '#333'};font-size:11px;font-weight:700;cursor:pointer">${String(m).padStart(2, '0')}분 · ${blocked ? '불가' : '가능'}</button>`;
-                }).join('')}
-              </div>`;
-            }).join('')}
-          </div>
-
-          <button type="button" data-action="saveUnavailable" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">불가능 시간 저장</button>`;
-        return;
-      }
-
-      if (pmApp.screen === 'ai_result') {
-        const room = getCurrentRoom();
-        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
-        const candidates = (room.aiCandidates && room.aiCandidates.length)
-          ? room.aiCandidates
-          : buildDefaultAiCandidates(room.selectedDates, room.participants);
-        const totalCnt = Math.max(1, (room.participants && room.participants.length) || 1);
-        const voter = pmApp.loggedInNickname || '참여자';
-
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goRoomDetail')}
-          <div>
-            <div style="font-size:19px;font-weight:900;color:#333">AI 결과 화면 ✨</div>
-            <div style="font-size:12px;color:#777;margin-top:2px">'${room.title}' 모임 후보 시간에 투표하고 확정 시간을 선택하세요.</div>
-          </div>
-          <div style="display:grid;gap:8px">
-            ${candidates.map((c, idx) => {
-              const isSel = pmApp.aiSelectedIdx === idx;
-              const voters = Array.isArray(c.voterNames) ? c.voterNames : [];
-              const votedCnt = voters.length;
-              const isVotedByMe = voters.includes(voter);
-              const needCoord = Math.max(0, (c.totalCount || totalCnt) - (c.availableCount || 0));
-              const summary = (c.availableCount || 0) >= (c.totalCount || totalCnt)
-                ? `모든 참여자(${c.totalCount || totalCnt})명 참여가능`
-                : `참여자 ${c.availableCount || 0}명 참여가능, ${needCoord}명 조율 필요`;
-
-              return `<div data-select-ai="${idx}" style="background:#fff;border-radius:16px;padding:14px;border:${isSel ? '2px solid #ffb300' : '1px solid #e0e0e0'};cursor:pointer">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <span style="font-size:12px;font-weight:700;color:${idx === 0 ? '#ff8f00' : '#888'}">${c.rankLabel}</span>
-                  <span style="font-size:11px;font-weight:700;color:#4a3b32">(${votedCnt}/${totalCnt})명 투표</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-                  <strong style="font-size:15px;color:#333">${c.timeStr}</strong>
-                  <button type="button" data-toggle-vote="${c.id}" style="padding:5px 10px;border-radius:12px;border:1px solid ${isVotedByMe ? '#ff8f00' : '#d0d0d0'};background:${isVotedByMe ? '#ffecb3' : '#fff'};color:#3c1e1e;font-size:11px;font-weight:700;cursor:pointer">${isVotedByMe ? '투표 취소' : '투표하기'}</button>
-                </div>
-                ${votedCnt > 0 ? `<div style="font-size:11px;color:#888;margin-top:4px">투표 참여: ${voters.join(', ')}</div>` : ''}
-                <div style="font-size:11px;color:#666;margin-top:6px">${summary}</div>
-              </div>`;
-            }).join('')}
-          </div>
-          <button type="button" data-action="confirmFinalAi" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">이 시간으로 최종 확정하기</button>`;
-        return;
-      }
-
-      if (pmApp.screen === 'mypage') {
-        const nick = pmApp.loggedInNickname || '사용자';
-        const avatarHtml = pmApp.loggedInProfileUrl
-          ? `<img src="${pmApp.loggedInProfileUrl}" alt="프로필" style="width:100%;height:100%;object-fit:cover">`
-          : `<span style="font-size:22px;font-weight:700;color:#fff">${nick.slice(0, 1)}</span>`;
-
-        root.innerHTML = `${toastBox}
-          <div style="display:flex;align-items:center;gap:10px">
-            <button type="button" data-action="goHome" style="border:0;background:none;font-size:20px;font-weight:900;color:#333;cursor:pointer">〈</button>
-            <strong style="font-size:18px;color:#333">마이페이지</strong>
-          </div>
-          <div class="app-card" style="display:flex;align-items:center;gap:12px;padding:16px">
-            <div style="width:56px;height:56px;border-radius:50%;background:#d7ccc8;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0">${avatarHtml}</div>
-            <div style="flex:1">
-              <div style="font-size:16px;font-weight:700;color:#333">${nick}</div>
-              <div style="font-size:12px;color:#777">${pmApp.loggedInId}</div>
-            </div>
-            <button type="button" data-action="openProfileEdit" class="app-btn" style="border-radius:20px">프로필 수정</button>
-          </div>
-          <div style="display:grid;gap:6px">
-            ${[
-              ['my_rooms', '내 모임 관리'],
-              ['notification_settings', '알림 설정'],
-              ['coordination_settings', '시간 조율 설정'],
-              ['manage_friends', '친구 관리'],
-              ['app_settings', '설정'],
-              ['help', '도움말']
-            ].map(([scr, label]) => `<div class="app-card" data-nav-sub="${scr}" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer">
-              <span style="font-size:14px;color:#333">${label}</span>
-              <span style="color:#aaa;font-size:13px">〉</span>
-            </div>`).join('')}
-          </div>
-          <button type="button" data-action="doLogout" style="margin-top:8px;width:100%;height:46px;border-radius:23px;border:0;background:#ffcdd2;color:#c62828;font-size:14px;font-weight:700;cursor:pointer">로그아웃</button>`;
-        return;
-      }
-
-      if (pmApp.screen === 'my_rooms') {
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <strong style="font-size:18px;color:#333">내 모임 관리</strong>
-          ${renderCalendarCard(visibleRooms, '#fffde7', '#fff0b3', true, true)}`;
-        return;
-      }
-
-      if (pmApp.screen === 'notification_settings') {
-        const confirmedRooms = visibleRooms.filter(r => r.isConfirmed);
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:16px">
-            <strong style="font-size:15px;color:#333">🔔 ${pmApp.allNotificationsEnabled ? '알림 켜기' : '알림 끄기'}</strong>
-            ${renderSwitch('pmAllAlarmSwitch', pmApp.allNotificationsEnabled, false)}
-          </div>
-          <strong style="font-size:14px;color:#333">확정된 날짜 알림</strong>
-          ${confirmedRooms.length === 0
-            ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">확정된 날짜가 없습니다.</div>`
-            : confirmedRooms.map(room => {
-              const roomOn = pmApp.dateAlarmStates[room.id] !== undefined ? pmApp.dateAlarmStates[room.id] : true;
-              const eff = pmApp.allNotificationsEnabled && roomOn;
-              return `<div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px">
-                <div>
-                  <div style="font-size:14px;font-weight:700;color:#333">${room.finalAiTime}</div>
-                  <div style="font-size:12px;color:#777">${room.title}</div>
-                </div>
-                <button type="button" data-toggle-room-alarm="${room.id}" class="pm-switch ${eff ? 'on' : 'off'}" ${!pmApp.allNotificationsEnabled ? 'disabled' : ''}>
-                  <div class="pm-switch-knob"></div>
-                </button>
-              </div>`;
-            }).join('')}`;
-        return;
-      }
-
-      if (pmApp.screen === 'coordination_settings') {
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <strong style="font-size:18px;color:#333">시간 조율 설정</strong>
-          <div class="app-card">
-            <div style="font-size:15px;font-weight:700;color:#333">기본 시간 분할 단위</div>
-            <div style="font-size:12px;color:#777;margin-top:2px">시간표를 30분 단위로 나눌지 60분 단위로 나눌지 선택하세요.</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-              <button type="button" data-set-unit="30" class="app-btn ${pmApp.timeUnitMinutes === 30 ? 'yolk' : ''}" style="height:42px">30분</button>
-              <button type="button" data-set-unit="60" class="app-btn ${pmApp.timeUnitMinutes === 60 ? 'yolk' : ''}" style="height:42px">60분</button>
-            </div>
-          </div>
-          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#333">기본 불가 시간 프리셋</div>
-              <div style="font-size:12px;color:#777;margin-top:2px">심야 시간대(00:00 ~ 06:00)를 기본 불가 시간으로 적용합니다.</div>
-            </div>
-            ${renderSwitch('pmPresetSwitch', pmApp.defaultUnavailablePresetEnabled, false)}
-          </div>
-          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#333">${pmApp.selectAvailableModeEnabled ? '가능한 시간 선택 모드' : '불가한 시간 선택 모드'}</div>
-              <div style="font-size:12px;color:#777;margin-top:2px">${pmApp.selectAvailableModeEnabled ? 'ON: 가능한 시간을 기준으로 선택합니다.' : 'OFF: 불가한 시간을 기준으로 선택합니다.'}</div>
-            </div>
-            ${renderSwitch('pmAvailModeSwitch', pmApp.selectAvailableModeEnabled, false)}
-          </div>`;
-        return;
-      }
-
-      if (pmApp.screen === 'manage_friends') {
-        const sortedFriends = [...pmApp.friendsList].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || a.name.localeCompare(b.name));
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <strong style="font-size:18px;color:#333">친구 관리</strong>
-          <div class="app-card" style="display:flex;gap:8px;align-items:center">
-            <input class="app-input" id="pmFriendName" value="${pmApp.newFriendInput}" placeholder="친구 이름 입력" style="flex:1">
-            <button type="button" data-action="addFriend" class="app-btn yolk" style="height:40px">추가</button>
-          </div>
-          ${sortedFriends.length === 0
-            ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">등록된 친구가 없습니다.</div>`
-            : `<div style="display:grid;gap:6px">
-                ${sortedFriends.map(fr => `<div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span style="width:34px;height:34px;border-radius:50%;background:${fr.isFavorite ? '#ffecb3' : '#eceff1'};display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">${fr.name.slice(0, 1)}</span>
-                    <strong style="font-size:14px;color:#333">${fr.name}</strong>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:8px">
-                    <button type="button" data-fav-friend="${fr.id}" style="border:0;background:none;font-size:20px;color:${fr.isFavorite ? '#ffb300' : '#b0bec5'};cursor:pointer">${fr.isFavorite ? '★' : '☆'}</button>
-                    <button type="button" data-del-friend="${fr.id}" style="border:0;background:none;font-size:12px;font-weight:700;color:#d32f2f;cursor:pointer">삭제</button>
-                  </div>
-                </div>`).join('')}
-              </div>`}`;
-        return;
-      }
-
-      if (pmApp.screen === 'app_settings') {
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <strong style="font-size:18px;color:#333">설정</strong>
-          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#333">홈 화면 캘린더 표시</div>
-              <div style="font-size:12px;color:#777;margin-top:2px">${pmApp.showHomeCalendarEnabled ? 'ON: 홈 화면 모임 현황 위에 캘린더를 표시합니다.' : 'OFF: 홈 화면에 캘린더를 표시하지 않습니다.'}</div>
-            </div>
-            ${renderSwitch('pmHomeCalSwitch', pmApp.showHomeCalendarEnabled, false)}
-          </div>`;
-        return;
-      }
-
-      if (pmApp.screen === 'help') {
-        const items = [
-          ['알림 설정', '상단 알림 스위치를 끄면 확정된 날짜 알림 전체가 멈추며, 켜진 상태에서는 모임별 스위치를 개별 조절합니다.'],
-          ['시간 조율 설정', '30분/60분 시간 분할, 00:00~06:00 심야 불가 프리셋, 가능/불가 선택 모드를 지원합니다.'],
-          ['AI 결과 & 확정', '후보 시간에 투표하고 최종 시간을 확정하면 캘린더와 알림 화면에 반영됩니다.'],
-          ['내 모임 관리 & 프로필', '달력에서 확정일을 눌러 모임으로 이동하고, MY에서 프로필 사진·닉네임을 수정할 수 있습니다.']
-        ];
-        root.innerHTML = `${toastBox}
-          ${renderTopLogo(true, 'goMyPage')}
-          <strong style="font-size:18px;color:#333">도움말</strong>
-          <div style="display:grid;gap:8px">
-            ${items.map(([tTitle, tBody]) => `<div class="app-card">
-              <div style="font-size:14px;font-weight:700;color:#333;margin-bottom:4px">${tTitle}</div>
-              <div style="font-size:12px;color:#555;line-height:1.5">${tBody}</div>
-            </div>`).join('')}
-          </div>`;
-      }
-    } catch (err) {
-      console.error('Failed to render potato meet app simulator:', err);
-    }
-  }
-
-  function syncInputsFromDom() {
-    if ($('#pmLoginId')) pmApp.loginId = $('#pmLoginId').value;
-    if ($('#pmLoginPw')) pmApp.loginPw = $('#pmLoginPw').value;
-    if ($('#pmLogin2Fa')) pmApp.login2Fa = $('#pmLogin2Fa').value;
-    if ($('#pmSuNick')) pmApp.suNick = $('#pmSuNick').value;
-    if ($('#pmSuId')) pmApp.suId = $('#pmSuId').value;
-    if ($('#pmSuPw')) pmApp.suPw = $('#pmSuPw').value;
-    if ($('#pmSuPwConfirm')) pmApp.suPwConfirm = $('#pmSuPwConfirm').value;
-    if ($('#pmSu2Fa')) pmApp.su2Fa = $('#pmSu2Fa').value;
-    if ($('#pmRoomTitle')) pmApp.roomTitleInput = $('#pmRoomTitle').value;
-    if ($('#pmRoomDesc')) pmApp.roomDescInput = $('#pmRoomDesc').value;
-    if ($('#pmFriendName')) pmApp.newFriendInput = $('#pmFriendName').value;
-  }
-
+  /* 8. Direct APK Download Navigation for "바로 체험하기" */
   const openAppBtn = $('#openAppBtn');
   if (openAppBtn) {
-    openAppBtn.addEventListener('click', () => {
-      pmApp.toast = '';
-      $('#appModal').classList.add('open');
-      renderPmApp();
-    });
-  }
-
-  const closeAppBtn = $('#closeAppBtn');
-  if (closeAppBtn) {
-    closeAppBtn.addEventListener('click', () => {
-      $('#appModal').classList.remove('open');
-    });
-  }
-
-  const appModal = $('#appModal');
-  if (appModal) {
-    appModal.addEventListener('click', e => {
-      if (e.target === appModal) appModal.classList.remove('open');
-    });
-  }
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (appModal && appModal.classList.contains('open')) appModal.classList.remove('open');
-      if (guideModal && guideModal.classList.contains('open')) guideModal.classList.remove('open');
-    }
-  });
-
-  const appRoot = $('#appRoot');
-  if (appRoot) {
-    appRoot.addEventListener('click', e => {
-      syncInputsFromDom();
-      const target = e.target.closest('button, [data-action], [data-open-room], [data-toggle-date], [data-pick-edit-date], [data-pick-page], [data-slot-toggle], [data-clear-date], [data-select-ai], [data-toggle-vote], [data-nav-sub], [data-toggle-room-alarm], [data-set-unit], [data-fav-friend], [data-del-friend]');
-      if (!target) return;
-
-      const action = target.dataset.action;
-      if (action === 'goLogin') { pmApp.screen = 'login'; pmApp.loginError = ''; pmApp.toast = ''; renderPmApp(); return; }
-      if (action === 'goSignup') { pmApp.screen = 'signup'; pmApp.suError = ''; pmApp.toast = ''; renderPmApp(); return; }
-      if (action === 'goHome') { pmApp.screen = 'home'; pmApp.toast = ''; renderPmApp(); return; }
-      if (action === 'goMyPage') { pmApp.screen = 'mypage'; pmApp.toast = ''; renderPmApp(); return; }
-      if (action === 'goRoomDetail') { pmApp.screen = 'room_detail'; pmApp.toast = ''; renderPmApp(); return; }
-      if (action === 'goEditUnavailable') {
-        const r = getCurrentRoom();
-        pmApp.editTabDate = (r && r.selectedDates[0]) || '12.29(화)';
-        pmApp.editTimePage = 1;
-        pmApp.screen = 'edit_unavailable';
-        renderPmApp();
-        return;
-      }
-      if (action === 'goAiResult') {
-        updateCurrentRoom(r => ({
-          ...r,
-          aiCandidates: r.aiCandidates && r.aiCandidates.length ? r.aiCandidates : buildDefaultAiCandidates(r.selectedDates, r.participants)
-        }));
-        pmApp.aiSelectedIdx = 0;
-        pmApp.screen = 'ai_result';
-        renderPmApp();
-        return;
-      }
-      if (action === 'goCreateRoom') {
-        pmApp.roomTitleInput = '';
-        pmApp.roomDescInput = '';
-        pmApp.selectedDatesList = [];
-        pmApp.screen = 'create_room';
-        renderPmApp();
-        return;
-      }
-      if (action === 'toggleLoginPw') { pmApp.loginPwVisible = !pmApp.loginPwVisible; renderPmApp(); return; }
-      if (action === 'toggleSuPw') { pmApp.suPwVisible = !pmApp.suPwVisible; renderPmApp(); return; }
-      if (action === 'toggleSuPwConfirm') { pmApp.suPwConfirmVisible = !pmApp.suPwConfirmVisible; renderPmApp(); return; }
-
-      if (action === 'checkLogin2Fa') {
-        if (pmApp.loginId === pmApp.adminAccount.id) {
-          showPmToast('해당 계정은 추가 인증코드가 필요 없습니다.');
-        } else {
-          const found = pmApp.registeredAccounts.find(u => u.id === pmApp.loginId);
-          showPmToast(`회원가입 당시의 인증코드: ${found ? found.twoFactorCode : '가입 정보 없음'}`);
-        }
-        return;
-      }
-
-      if (action === 'doLogin') {
-        const id = pmApp.loginId.trim(), pw = pmApp.loginPw.trim(), code = pmApp.login2Fa.trim();
-        if (!id) { pmApp.loginError = '아이디를 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (!pw) { pmApp.loginError = '비밀번호를 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (id === pmApp.adminAccount.id && pw === pmApp.adminAccount.pw) {
-          pmApp.loginError = '';
-          pmApp.loggedInNickname = pmApp.adminAccount.nickname;
-          pmApp.loggedInId = pmApp.adminAccount.id;
-          pmApp.loggedInProfileUrl = pmApp.adminAccount.profileImageUrl;
-          pmApp.screen = 'home';
-          renderPmApp();
-          return;
-        }
-        if (!code) { pmApp.loginError = '인증코드를 입력하지 않았습니다.'; renderPmApp(); return; }
-        const matched = pmApp.registeredAccounts.find(u => u.id === id && u.pw === pw);
-        if (matched) {
-          if (code === matched.twoFactorCode) {
-            pmApp.loginError = '';
-            pmApp.loggedInNickname = matched.nickname;
-            pmApp.loggedInId = matched.id;
-            pmApp.loggedInProfileUrl = matched.profileImageUrl;
-            pmApp.screen = 'home';
-            renderPmApp();
-          } else {
-            pmApp.loginError = '인증코드가 일치하지 않습니다. (가입 시 설정한 인증코드 입력)';
-            renderPmApp();
-          }
-        } else {
-          pmApp.loginError = '회원가입이 되지 않았거나 아이디/비밀번호가 일치하지 않습니다.';
-          renderPmApp();
-        }
-        return;
-      }
-
-      if (action === 'sendSu2Fa') {
-        pmApp.su2Fa = '123456';
-        renderPmApp();
-        showPmToast('인증코드가 발송되었습니다 (코드: 123456)');
-        return;
-      }
-
-      if (action === 'completeSignup') {
-        const n = pmApp.suNick.trim(), i = pmApp.suId.trim(), p = pmApp.suPw.trim(), pc = pmApp.suPwConfirm.trim(), c = pmApp.su2Fa.trim();
-        if (!n) { pmApp.suError = '사용할 닉네임을 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (!i) { pmApp.suError = '아이디를 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (!p) { pmApp.suError = '비밀번호를 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (!pc) { pmApp.suError = '비밀번호 확인을 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (p !== pc) { pmApp.suError = '비밀번호가 일치하지 않습니다.'; renderPmApp(); return; }
-        if (!c) { pmApp.suError = '인증코드를 입력하지 않았습니다.'; renderPmApp(); return; }
-        if (i === pmApp.adminAccount.id || pmApp.registeredAccounts.some(u => u.id === i)) { pmApp.suError = '이미 사용 중인 아이디입니다.'; renderPmApp(); return; }
-        pmApp.registeredAccounts.push({ nickname: n, id: i, pw: p, twoFactorCode: c, profileImageUrl: '' });
-        pmApp.suError = '';
-        pmApp.suNick = ''; pmApp.suId = ''; pmApp.suPw = ''; pmApp.suPwConfirm = ''; pmApp.su2Fa = '';
-        pmApp.screen = 'login';
-        renderPmApp();
-        showPmToast('회원가입이 완료되었습니다.');
-        return;
-      }
-
-      if (action === 'doLogout') {
-        pmApp.loggedInNickname = ''; pmApp.loggedInId = ''; pmApp.loggedInProfileUrl = '';
-        pmApp.loginId = ''; pmApp.loginPw = ''; pmApp.login2Fa = '';
-        pmApp.screen = 'login';
-        renderPmApp();
-        return;
-      }
-
-      if (action === 'calPrev') {
-        if (pmApp.calMonth === 1) { pmApp.calMonth = 12; pmApp.calYear -= 1; } else pmApp.calMonth -= 1;
-        renderPmApp(); return;
-      }
-      if (action === 'calNext') {
-        if (pmApp.calMonth === 12) { pmApp.calMonth = 1; pmApp.calYear += 1; } else pmApp.calMonth += 1;
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.openRoom) {
-        pmApp.currentRoomId = Number(target.dataset.openRoom);
-        pmApp.screen = 'room_detail';
-        pmApp.toast = '';
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.toggleDate) {
-        const dt = target.dataset.toggleDate;
-        const idx = pmApp.selectedDatesList.indexOf(dt);
-        if (idx >= 0) pmApp.selectedDatesList.splice(idx, 1);
-        else pmApp.selectedDatesList.push(dt);
-        renderPmApp(); return;
-      }
-
-      if (action === 'clearDates') { pmApp.selectedDatesList = []; renderPmApp(); return; }
-
-      if (action === 'createRoomSubmit') {
-        const dates = [...pmApp.selectedDatesList];
-        const host = pmApp.loggedInNickname || '참여자';
-        const members = [host];
-        const initialSlots = pmApp.defaultUnavailablePresetEnabled ? buildPresetUnavailableSlots(dates) : [];
-        const newRoom = {
-          id: Date.now(),
-          title: pmApp.roomTitleInput.trim() || '새로운 모임',
-          description: pmApp.roomDescInput.trim() || host,
-          selectedDates: dates,
-          hostName: host,
-          ownerId: pmApp.loggedInId || 'user',
-          participants: members,
-          unavailableSlots: initialSlots,
-          aiCandidates: buildDefaultAiCandidates(dates, members),
-          isConfirmed: false,
-          finalAiTime: ''
-        };
-        pmApp.roomsList.push(newRoom);
-        pmApp.currentRoomId = newRoom.id;
-        pmApp.screen = 'room_detail';
-        renderPmApp(); return;
-      }
-
-      if (action === 'inviteKakao') {
-        updateCurrentRoom(r => ({ ...r, invitedCount: (r.invitedCount || 0) + 1 }));
-        showPmToast('카카오톡 초대 메시지가 준비되었습니다.'); return;
-      }
-
-      if (target.dataset.pickEditDate) { pmApp.editTabDate = target.dataset.pickEditDate; renderPmApp(); return; }
-      if (target.dataset.pickPage) { pmApp.editTimePage = Number(target.dataset.pickPage); renderPmApp(); return; }
-
-      if (target.dataset.clearDate) {
-        const dt = target.dataset.clearDate;
-        updateCurrentRoom(r => ({ ...r, unavailableSlots: r.unavailableSlots.filter(s => s.dateStr !== dt) }));
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.slotToggle) {
-        const [dateStr, hStr, mStr] = target.dataset.slotToggle.split('|');
-        const hour = Number(hStr), startMin = Number(mStr);
-        updateCurrentRoom(r => {
-          if (pmApp.timeUnitMinutes === 60) {
-            const u1 = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === 0);
-            const u2 = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === 30);
-            const filtered = r.unavailableSlots.filter(s => !(s.dateStr === dateStr && s.startHour === hour));
-            const nextSlots = (u1 && u2) ? filtered : [
-              ...filtered,
-              { id: `${dateStr}-${hour}-0-${Date.now()}`, dateStr, startHour: hour, startMin: 0, endHour: hour, endMin: 30, isPreset: false },
-              { id: `${dateStr}-${hour}-30-${Date.now()}`, dateStr, startHour: hour, startMin: 30, endHour: hour + 1, endMin: 0, isPreset: false }
-            ];
-            return { ...r, unavailableSlots: nextSlots };
-          } else {
-            const exists = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === startMin);
-            const nextSlots = exists
-              ? r.unavailableSlots.filter(s => !(s.dateStr === dateStr && s.startHour === hour && s.startMin === startMin))
-              : [...r.unavailableSlots, {
-                  id: `${dateStr}-${hour}-${startMin}-${Date.now()}`,
-                  dateStr,
-                  startHour: hour,
-                  startMin,
-                  endHour: startMin === 30 ? hour + 1 : hour,
-                  endMin: startMin === 30 ? 0 : 30,
-                  isPreset: false
-                }];
-            return { ...r, unavailableSlots: nextSlots };
-          }
-        });
-        renderPmApp(); return;
-      }
-
-      if (action === 'saveUnavailable') {
-        pmApp.screen = 'room_detail';
-        renderPmApp();
-        showPmToast('불가능 시간이 저장되었습니다.');
-        return;
-      }
-
-      if (target.dataset.toggleVote) {
-        const cid = Number(target.dataset.toggleVote);
-        const voter = pmApp.loggedInNickname || '참여자';
-        updateCurrentRoom(r => ({
-          ...r,
-          aiCandidates: r.aiCandidates.map(c => {
-            if (c.id !== cid) return c;
-            const exists = c.voterNames.includes(voter);
-            return { ...c, voterNames: exists ? c.voterNames.filter(v => v !== voter) : [...c.voterNames, voter] };
-          })
-        }));
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.selectAi) { pmApp.aiSelectedIdx = Number(target.dataset.selectAi); renderPmApp(); return; }
-
-      if (action === 'confirmFinalAi') {
-        const room = getCurrentRoom();
-        if (room) {
-          const list = room.aiCandidates && room.aiCandidates.length ? room.aiCandidates : buildDefaultAiCandidates(room.selectedDates, room.participants);
-          const chosen = list[pmApp.aiSelectedIdx] || list[0];
-          updateCurrentRoom(r => ({ ...r, isConfirmed: true, finalAiTime: chosen.timeStr }));
-          pmApp.screen = 'home';
-          renderPmApp();
-          showPmToast(`${chosen.timeStr} 일정이 최종 확정되었습니다.`);
-        }
-        return;
-      }
-
-      if (target.dataset.navSub) { pmApp.screen = target.dataset.navSub; pmApp.toast = ''; renderPmApp(); return; }
-
-      if (action === 'openProfileEdit') {
-        pmApp.draftNick = pmApp.loggedInNickname || '사용자';
-        const typed = (pmApp.draftNick || '').trim();
-        if (typed) {
-          pmApp.loggedInNickname = typed;
-          if (pmApp.loggedInId === pmApp.adminAccount.id) pmApp.adminAccount.nickname = typed;
-          else {
-            const acc = pmApp.registeredAccounts.find(u => u.id === pmApp.loggedInId);
-            if (acc) acc.nickname = typed;
-          }
-        }
-        renderPmApp();
-        showPmToast('프로필 정보가 준비되었습니다.');
-        return;
-      }
-
-      if (target.id === 'pmAllAlarmSwitch') {
-        pmApp.allNotificationsEnabled = !pmApp.allNotificationsEnabled;
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.toggleRoomAlarm) {
-        const rid = Number(target.dataset.toggleRoomAlarm);
-        const cur = pmApp.dateAlarmStates[rid] !== undefined ? pmApp.dateAlarmStates[rid] : true;
-        pmApp.dateAlarmStates[rid] = !cur;
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.setUnit) {
-        pmApp.timeUnitMinutes = Number(target.dataset.setUnit);
-        renderPmApp(); return;
-      }
-
-      if (target.id === 'pmPresetSwitch') {
-        pmApp.defaultUnavailablePresetEnabled = !pmApp.defaultUnavailablePresetEnabled;
-        pmApp.roomsList = pmApp.roomsList.map(r => ({
-          ...r,
-          unavailableSlots: applyPresetToRoomSlots(r.unavailableSlots, r.selectedDates, pmApp.defaultUnavailablePresetEnabled)
-        }));
-        renderPmApp(); return;
-      }
-
-      if (target.id === 'pmAvailModeSwitch') {
-        pmApp.selectAvailableModeEnabled = !pmApp.selectAvailableModeEnabled;
-        renderPmApp(); return;
-      }
-
-      if (target.id === 'pmHomeCalSwitch') {
-        pmApp.showHomeCalendarEnabled = !pmApp.showHomeCalendarEnabled;
-        renderPmApp(); return;
-      }
-
-      if (action === 'addFriend') {
-        const name = pmApp.newFriendInput.trim();
-        if (!name) { showPmToast('친구 이름을 입력해 주세요.'); return; }
-        if (pmApp.friendsList.some(f => f.name === name)) { showPmToast('이미 등록된 친구입니다.'); return; }
-        pmApp.friendsList.push({ id: Date.now() + Math.random(), name, isFavorite: false });
-        pmApp.newFriendInput = '';
-        renderPmApp();
-        showPmToast(`${name} 님을 친구로 추가했습니다.`);
-        return;
-      }
-
-      if (target.dataset.favFriend) {
-        const fid = Number(target.dataset.favFriend);
-        pmApp.friendsList = pmApp.friendsList.map(f => f.id === fid ? { ...f, isFavorite: !f.isFavorite } : f);
-        renderPmApp(); return;
-      }
-
-      if (target.dataset.delFriend) {
-        const fid = Number(target.dataset.delFriend);
-        pmApp.friendsList = pmApp.friendsList.filter(f => f.id !== fid);
-        renderPmApp(); return;
-      }
+    openAppBtn.addEventListener('click', e => {
+      e.preventDefault();
+      window.location.href = 'https://oranganman.site/downloads/potato-meet.apk';
     });
   }
 
