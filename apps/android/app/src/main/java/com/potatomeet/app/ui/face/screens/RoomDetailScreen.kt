@@ -32,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.potatomeet.app.R
 import com.potatomeet.app.ui.face.Appointment
 import com.potatomeet.app.ui.face.AvailabilityConverter
 import com.potatomeet.app.ui.face.components.CalendarCutoutCard
@@ -52,6 +54,7 @@ fun RoomDetailScreen(
     myAvailableLines: List<AvailabilityConverter.DisplayLine> = emptyList(),
     graceRemainingMillis: Long? = null,
     coordinating: Boolean = false,
+    canInvite: Boolean = true,
     onBackClick: () -> Unit,
     onEditAvailabilityClick: () -> Unit,
     onAiResultClick: () -> Unit,
@@ -137,7 +140,7 @@ fun RoomDetailScreen(
                                     color = Color(0xFF4A3B32),
                                 )
                                 Text(
-                                    text = "후보일 ${selectedLabels.size}개",
+                                    text = "모임 날짜 ${selectedLabels.size}개",
                                     fontSize = 11.sp,
                                     color = Color(0xFFFF8F00),
                                     fontWeight = FontWeight.Bold,
@@ -220,6 +223,7 @@ fun RoomDetailScreen(
                         fontWeight = if (appointment.code.isNotBlank()) FontWeight.Bold else FontWeight.Normal,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    if (canInvite) {
                     Button(
                         onClick = {
                             if (appointment.code.isNotBlank()) {
@@ -241,6 +245,13 @@ fun RoomDetailScreen(
                             color = Color(0xFF3C1E1E),
                         )
                     }
+                    } else {
+                        Text(
+                            text = "일정 입력이 마감되어 새 참여자는 들어올 수 없습니다.",
+                            fontSize = 12.sp,
+                            color = Color(0xFF888888),
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(20.dp))
                     HorizontalDivider(color = Color(0xFFF0F0F0))
@@ -251,10 +262,15 @@ fun RoomDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(text = "내 불가능 시간", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF333333))
-                        if (mySubmitted) {
+                        Text(
+                            text = stringResource(R.string.availability_mine),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF333333),
+                        )
+                        if (myAvailableLines.isNotEmpty()) {
                             Text(
-                                text = "총 ${myAvailableLines.size}개 구간",
+                                text = stringResource(R.string.availability_range_count, myAvailableLines.size),
                                 fontSize = 12.sp,
                                 color = Color(0xFFFF8F00),
                                 fontWeight = FontWeight.Bold,
@@ -263,21 +279,7 @@ fun RoomDetailScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     when {
-                        !mySubmitted -> {
-                            Text(
-                                text = "아직 불가능 시간을 입력하지 않았습니다.",
-                                fontSize = 13.sp,
-                                color = Color.Gray,
-                            )
-                        }
-                        myAvailableLines.isEmpty() -> {
-                            Text(
-                                text = "설정된 불가능 시간이 없습니다.",
-                                fontSize = 13.sp,
-                                color = Color.Gray,
-                            )
-                        }
-                        else -> {
+                        myAvailableLines.isNotEmpty() -> {
                             myAvailableLines.forEach { line ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -306,6 +308,20 @@ fun RoomDetailScreen(
                                 }
                             }
                         }
+                        !mySubmitted -> {
+                            Text(
+                                text = stringResource(R.string.availability_not_submitted),
+                                fontSize = 13.sp,
+                                color = Color.Gray,
+                            )
+                        }
+                        else -> {
+                            Text(
+                                text = stringResource(R.string.availability_none),
+                                fontSize = 13.sp,
+                                color = Color.Gray,
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
@@ -315,7 +331,7 @@ fun RoomDetailScreen(
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         Text(
-                            text = "불가 시간 수정",
+                            text = stringResource(R.string.availability_edit),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

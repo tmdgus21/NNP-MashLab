@@ -10,11 +10,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * UI unavailable half-hour slots ↔ API `available` ranges (+09:00).
- * Default = available; marked slots = unavailable. Payload is the complement
- * of marked in-scope slots. Empty mark → full remaining scope available.
- * Only slots fully inside [max(scopeStartsAt, nowCeil), scopeEndsAt) may be
- * toggled/submitted — past selectedDates never block future ranges.
+ * Selected half-hour cells ↔ API `available` ranges (+09:00).
+ * A selected cell is available. An empty selection is `allUnavailable=true`
+ * with no ranges, so the server does not treat the rest of the scope as free.
+ * Only slots fully inside [max(scopeStartsAt, nowCeil), scopeEndsAt) are kept.
  */
 object AvailabilityConverter {
     data class SubmitPayload(
@@ -29,7 +28,7 @@ object AvailabilityConverter {
 
     fun toAvailablePayload(
         selectedIsoDates: List<String>,
-        unavailable: List<UnavailableSlot>,
+        available: List<HalfHourSlot>,
         scopeStartsAt: String? = null,
         scopeEndsAt: String? = null,
         now: ZonedDateTime = ZonedDateTime.now(TimeFmt.SEOUL),
@@ -40,36 +39,36 @@ object AvailabilityConverter {
         }
         val scopeEnd = parseScope(scopeEndsAt)
         val windowStart = effectiveWindowStart(parseScope(scopeStartsAt), now)
-        val unavailableKeys =
-            unavailable
+        val availableKeys =
+            available
                 .filter { it.dateIso.take(10) in dates }
+                .filter { it.isInEditorWindow() }
                 .filter { isSlotInScope(it, windowStart, scopeEnd) }
                 .map { slotKey(it.dateIso, it.startHour, it.startMin) }
                 .toSet()
 
-        val availableSlots = mutableListOf<Pair<LocalDate, Int>>()
+        val selectedSlots = mutableListOf<Pair<LocalDate, Int>>()
         for (iso in dates) {
             val day = LocalDate.parse(iso)
             for (index in 0 until 48) {
                 val startMin = index * 30
                 val endMinTotal = startMin + 30
                 val slot =
-                    UnavailableSlot(
+                    HalfHourSlot(
                         dateIso = iso,
                         startHour = startMin / 60,
                         startMin = startMin % 60,
                         endHour = endMinTotal / 60,
                         endMin = endMinTotal % 60,
                     )
-                // Past selectedDates fall outside windowStart and are skipped.
-                if (!isSlotInScope(slot, windowStart, scopeEnd)) continue
+                if (!slot.isInEditorWindow() || !isSlotInScope(slot, windowStart, scopeEnd)) continue
                 val key = slotKey(iso, slot.startHour, slot.startMin)
-                if (key !in unavailableKeys) {
-                    availableSlots.add(day to index)
+                if (key in availableKeys) {
+                    selectedSlots.add(day to index)
                 }
             }
         }
-        if (availableSlots.isEmpty()) {
+        if (selectedSlots.isEmpty()) {
             return SubmitPayload(emptyList(), allUnavailable = true)
         }
 
@@ -86,7 +85,7 @@ object AvailabilityConverter {
             runStart = -1
             runEnd = -1
         }
-        for ((day, index) in availableSlots) {
+        for ((day, index) in selectedSlots) {
             if (runDay == day && index == runEnd) {
                 runEnd = index + 1
             } else {
@@ -100,37 +99,34 @@ object AvailabilityConverter {
         return SubmitPayload(merged, allUnavailable = false)
     }
 
-    /** Restore unavailable UI from `myAvailable` complement (scope-clipped). */
-    fun toUnavailableSlots(
+    /** Restore selected available cells from a submitted `myAvailable` (scope-clipped). */
+    fun toAvailableSlots(
         selectedIsoDates: List<String>,
         myAvailable: List<TimeRangeDto>,
         mySubmitted: Boolean,
         scopeStartsAt: String? = null,
         scopeEndsAt: String? = null,
         now: ZonedDateTime = ZonedDateTime.now(TimeFmt.SEOUL),
-    ): List<UnavailableSlot> {
-        if (!mySubmitted) return emptyList()
+    ): List<HalfHourSlot> {
+        if (myAvailable.isEmpty()) return emptyList()
         val dates = selectedIsoDates.map { it.take(10) }.distinct()
         val windowStart = effectiveWindowStart(parseScope(scopeStartsAt), now)
         val scopeEnd = parseScope(scopeEndsAt)
-        val inScopeSlots =
-            dates.flatMap { iso ->
-                halfHourSlotsForDate(iso).filter { isSlotInScope(it, windowStart, scopeEnd) }
-            }
-        if (myAvailable.isEmpty()) {
-            return inScopeSlots
-        }
         val availableKeys = mutableSetOf<String>()
         for (range in myAvailable) {
             availableKeys.addAll(expandRangeToSlotKeys(range.start, range.end))
         }
-        return inScopeSlots.filter { slot ->
-            slotKey(slot.dateIso, slot.startHour, slot.startMin) !in availableKeys
+        return dates.flatMap { iso ->
+            halfHourSlotsForDate(iso).filter { slot ->
+                slot.isInEditorWindow() &&
+                    isSlotInScope(slot, windowStart, scopeEnd) &&
+                    slotKey(slot.dateIso, slot.startHour, slot.startMin) in availableKeys
+            }
         }
     }
 
-    /** Display merged unavailable ranges for RoomDetail. */
-    fun formatUnavailableDisplay(
+    /** Display merged available ranges for RoomDetail. 00:00–08:00 is omitted. */
+    fun formatAvailableDisplay(
         selectedIsoDates: List<String>,
         myAvailable: List<TimeRangeDto>,
         mySubmitted: Boolean,
@@ -139,7 +135,7 @@ object AvailabilityConverter {
         now: ZonedDateTime = ZonedDateTime.now(TimeFmt.SEOUL),
     ): List<DisplayLine> {
         val slots =
-            toUnavailableSlots(
+            toAvailableSlots(
                 selectedIsoDates = selectedIsoDates,
                 myAvailable = myAvailable,
                 mySubmitted = mySubmitted,
@@ -190,7 +186,7 @@ object AvailabilityConverter {
     }
 
     fun isSlotInScope(
-        slot: UnavailableSlot,
+        slot: HalfHourSlot,
         scopeStartsAt: String?,
         scopeEndsAt: String?,
         now: ZonedDateTime = ZonedDateTime.now(TimeFmt.SEOUL),
@@ -202,7 +198,7 @@ object AvailabilityConverter {
         )
 
     fun isSlotInScope(
-        slot: UnavailableSlot,
+        slot: HalfHourSlot,
         scopeStart: ZonedDateTime?,
         scopeEnd: ZonedDateTime?,
     ): Boolean {
@@ -251,12 +247,12 @@ object AvailabilityConverter {
             ?.takeIf { it.isNotBlank() }
             ?.let { OffsetDateTime.parse(it).atZoneSameInstant(TimeFmt.SEOUL) }
 
-    private fun slotStart(slot: UnavailableSlot): ZonedDateTime {
+    private fun slotStart(slot: HalfHourSlot): ZonedDateTime {
         val day = LocalDate.parse(slot.dateIso.take(10))
         return day.atTime(slot.startHour, slot.startMin).atZone(TimeFmt.SEOUL)
     }
 
-    private fun slotEnd(slot: UnavailableSlot): ZonedDateTime {
+    private fun slotEnd(slot: HalfHourSlot): ZonedDateTime {
         val day = LocalDate.parse(slot.dateIso.take(10))
         return if (slot.endHour == 24 && slot.endMin == 0) {
             day.plusDays(1).atStartOfDay(TimeFmt.SEOUL)

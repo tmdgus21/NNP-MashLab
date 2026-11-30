@@ -178,16 +178,25 @@ fun HomeScreen(
                                                 },
                                             modifier = Modifier.weight(1f),
                                         )
-                                        if (confirmed) {
+                                        val statusChip =
+                                            when (appt.status.uppercase()) {
+                                                "CONFIRMED" -> Triple("확정", Color(0xFF2E7D32), Color(0xFFE8F5E9))
+                                                "VOTING" -> Triple("투표 중", Color(0xFFFF8F00), Color(0xFFFFF3E0))
+                                                "COLLECTING" -> Triple("입력 중", Color(0xFFFF8F00), Color(0xFFFFF3E0))
+                                                "FAILED" -> Triple("조율 불가", Color(0xFF8D6E63), Color(0xFFFFF3E0))
+                                                else -> null
+                                            }
+                                        if (statusChip != null) {
+                                            val (label, ink, wash) = statusChip
                                             Surface(
-                                                color = Color(0xFFE8F5E9),
+                                                color = wash,
                                                 shape = RoundedCornerShape(6.dp),
                                             ) {
                                                 Text(
-                                                    text = "확정",
+                                                    text = label,
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF2E7D32),
+                                                    color = ink,
                                                     modifier =
                                                         Modifier.padding(
                                                             horizontal = 6.dp,
@@ -201,7 +210,7 @@ fun HomeScreen(
                                         when {
                                             confirmed -> "📅 확정 · ${appt.timeInfo}"
                                             appt.selectedDates.isNotEmpty() ->
-                                                "📅 후보일 ${appt.selectedDates.size}개 · ${appt.timeInfo}"
+                                                "📅 모임 날짜 ${appt.selectedDates.size}개 · ${appt.timeInfo}"
                                             else -> appt.timeInfo
                                         }
                                     if (subtitle.isNotBlank()) {

@@ -12,6 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -23,16 +24,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.potatomeet.app.core.TimeFmt
 import com.potatomeet.app.ui.face.components.rememberAiClock
 import com.potatomeet.app.ui.face.components.rememberGraceRemainingMillis
 import com.potatomeet.app.ui.feature.meeting.SchedulePhase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.ui.face.screens.AiResultScreen
 import com.potatomeet.app.ui.face.screens.CreateRoomScreen
-import com.potatomeet.app.ui.face.screens.EditUnavailableScreen
+import com.potatomeet.app.ui.face.screens.EditAvailabilityScreen
 import com.potatomeet.app.ui.face.screens.FriendsScreen
 import com.potatomeet.app.core.InviteLinkParser
 import com.potatomeet.app.ui.face.screens.HomeScreen
@@ -53,8 +58,8 @@ import com.potatomeet.app.ui.feature.meeting.MeetingEvent
 import com.potatomeet.app.ui.feature.meeting.MeetingViewModel
 
 /**
- * Face navigation: Home → CreateRoom → RoomDetail → EditUnavailable / AiResult.
- * Auth OTP + schedule APIs wired; EditUnavailable submits 30-min availability.
+ * Face navigation: Home → CreateRoom → RoomDetail → EditAvailability / AiResult.
+ * Auth OTP + schedule APIs wired; EditAvailability submits selected 30-min available time.
  */
 @Composable
 fun FaceRoot(
@@ -76,7 +81,7 @@ fun FaceRoot(
     val roomTitle = remember { mutableStateOf("") }
     val roomDesc = remember { mutableStateOf("") }
     val selectedDates = remember { mutableStateListOf<String>() }
-    val localUnavailable = remember { mutableStateListOf<UnavailableSlot>() }
+    val localAvailable = remember { mutableStateListOf<HalfHourSlot>() }
     val detailAppointment = remember { mutableStateOf<Appointment?>(null) }
 
     val appointmentsList = meetingState.meetings.map { it.toAppointment() }
@@ -89,6 +94,29 @@ fun FaceRoot(
             meetingState.collectionObservedAtMillis,
         )
     val graceLeft = graceRemaining?.takeIf { it > 0L }
+    val inputDeadlineRemaining =
+        rememberGraceRemainingMillis(
+            meetingState.collection?.closesAt,
+            collectionServerTime,
+            meetingState.collectionObservedAtMillis,
+        )
+    val voteRemaining =
+        rememberGraceRemainingMillis(
+            meetingState.votingEndsAt,
+            meetingState.candidatesServerTime,
+            meetingState.candidatesObservedAtMillis,
+        )
+    val resultStep =
+        SchedulePhase.resultStep(
+            meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
+            collectionStatus = meetingState.collection?.status,
+            graceUntilPresent = !graceUntil.isNullOrBlank(),
+            graceRemainingMillis = graceRemaining,
+            candidateCount = meetingState.candidates.size,
+        )
+    var watchAiClose by remember { mutableStateOf(false) }
+    val voteDeadlineDue = voteRemaining != null && voteRemaining <= 0L
+    val inputDeadlineDue = inputDeadlineRemaining != null && inputDeadlineRemaining <= 0L
     val waitingForClose =
         SchedulePhase.isCoordinating(
             meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
@@ -135,6 +163,85 @@ fun FaceRoot(
             ) {
                 return@LaunchedEffect
             }
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME && currentScreen.value == "ai_result") {
+                    meetingViewModel.refreshActive()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(currentScreen.value) {
+        if (currentScreen.value == "ai_result") {
+            meetingViewModel.refreshActive()
+        }
+    }
+    LaunchedEffect(
+        currentScreen.value,
+        meetingState.activeMeeting?.status,
+        meetingState.candidatesStatus,
+    ) {
+        val onAi = currentScreen.value == "ai_result"
+        val confirmed =
+            meetingState.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true) ||
+                meetingState.candidatesStatus.equals("CONFIRMED", ignoreCase = true)
+        if (!onAi) {
+            watchAiClose = false
+            return@LaunchedEffect
+        }
+        if (!confirmed) {
+            watchAiClose = true
+            return@LaunchedEffect
+        }
+        if (watchAiClose) {
+            watchAiClose = false
+            currentScreen.value = "result"
+        }
+    }
+    LaunchedEffect(currentScreen.value, meetingState.votingEndsAt, voteDeadlineDue, meetingState.candidatesStatus) {
+        val voting =
+            currentScreen.value == "ai_result" &&
+                voteDeadlineDue &&
+                meetingState.candidatesStatus.equals("VOTING", ignoreCase = true)
+        if (!voting) return@LaunchedEffect
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < SchedulePhase.COORDINATION_WAIT_MS) {
+            val state = meetingViewModel.uiState.value
+            val stillVoting =
+                state.candidatesStatus.equals("VOTING", ignoreCase = true) &&
+                    !state.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true)
+            if (!stillVoting) return@LaunchedEffect
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
+    LaunchedEffect(
+        currentScreen.value,
+        meetingState.collection?.closesAt,
+        inputDeadlineDue,
+        meetingState.collection?.status,
+        meetingState.activeMeeting?.status,
+    ) {
+        val due =
+            currentScreen.value == "ai_result" &&
+                inputDeadlineDue &&
+                meetingState.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                meetingState.collection?.status.equals("OPEN", ignoreCase = true)
+        if (!due) return@LaunchedEffect
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < SchedulePhase.COORDINATION_WAIT_MS) {
+            val state = meetingViewModel.uiState.value
+            val stillOpen =
+                state.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                    state.collection?.status.equals("OPEN", ignoreCase = true)
+            if (!stillOpen) return@LaunchedEffect
             meetingViewModel.refreshActive()
             delay(15_000)
         }
@@ -232,7 +339,7 @@ fun FaceRoot(
             "friends", "mypage" -> currentScreen.value = "home"
             "create_room" -> currentScreen.value = "home"
             "room_detail" -> currentScreen.value = "home"
-            "edit_unavailable" -> currentScreen.value = "room_detail"
+            "edit_availability" -> currentScreen.value = "room_detail"
             "ai_result" -> currentScreen.value = "room_detail"
             "result" -> currentScreen.value = "home"
             else -> currentScreen.value = "home"
@@ -336,7 +443,7 @@ fun FaceRoot(
                     "mypage",
                     "create_room",
                     "room_detail",
-                    "edit_unavailable",
+                    "edit_availability",
                     "ai_result",
                     "result",
                 )
@@ -355,7 +462,7 @@ fun FaceRoot(
                                         roomTitle.value = ""
                                         roomDesc.value = ""
                                         selectedDates.clear()
-                                        localUnavailable.clear()
+                                        localAvailable.clear()
                                         currentScreen.value = "create_room"
                                     },
                                     onDeleteAppointment = { appt ->
@@ -365,7 +472,7 @@ fun FaceRoot(
                                     },
                                     onOpenAppointment = { appt ->
                                         detailAppointment.value = appt
-                                        localUnavailable.clear()
+                                        localAvailable.clear()
                                         if (appt.meetingId.isNotBlank()) {
                                             meetingViewModel.openMeetingById(appt.meetingId)
                                         }
@@ -444,8 +551,8 @@ fun FaceRoot(
                                         }
                                     }
                                     val col = meetingState.collection
-                                    val unavailableLines =
-                                        AvailabilityConverter.formatUnavailableDisplay(
+                                    val availableLines =
+                                        AvailabilityConverter.formatAvailableDisplay(
                                             selectedIsoDates = merged.selectedDates,
                                             myAvailable = col?.myAvailable.orEmpty(),
                                             mySubmitted = col?.mySubmitted == true,
@@ -455,12 +562,16 @@ fun FaceRoot(
                                     RoomDetailScreen(
                                         appointment = merged,
                                         mySubmitted = col?.mySubmitted == true,
-                                        myAvailableLines = unavailableLines,
+                                        myAvailableLines = availableLines,
                                         graceRemainingMillis = graceLeft,
                                         coordinating = coordinating,
+                                        canInvite =
+                                            meetingState.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                                                !col?.status.equals("CLOSED", ignoreCase = true) &&
+                                                !coordinating,
                                         onBackClick = { currentScreen.value = "home" },
                                         onEditAvailabilityClick = {
-                                            currentScreen.value = "edit_unavailable"
+                                            currentScreen.value = "edit_availability"
                                         },
                                         onAiResultClick = {
                                             if (merged.meetingId.isNotBlank()) {
@@ -486,100 +597,82 @@ fun FaceRoot(
                                     )
                                 }
                             }
-                            "edit_unavailable" -> {
+                            "edit_availability" -> {
                                 val dates =
                                     meetingState.activeMeeting?.selectedDates
                                         ?.takeIf { it.isNotEmpty() }
                                         ?: detailAppointment.value?.selectedDates.orEmpty()
                                             .ifEmpty { selectedDates.toList() }
                                 val meetingId = meetingState.activeMeeting?.id
-                                var hydrated by remember(meetingId, currentScreen.value) {
+                                var draftReady by remember(meetingId, currentScreen.value) {
                                     mutableStateOf(false)
-                                }
-                                LaunchedEffect(meetingId, currentScreen.value) {
-                                    hydrated = false
-                                    if (meetingId.isNullOrBlank()) return@LaunchedEffect
-                                    meetingViewModel.refreshCollection(meetingId)
                                 }
                                 val scopeStartsAt = meetingState.collection?.scopeStartsAt
                                 val scopeEndsAt = meetingState.collection?.scopeEndsAt
-                                LaunchedEffect(
-                                    meetingState.collection?.id,
-                                    meetingState.collection?.mySubmitted,
-                                    meetingState.collection?.revision,
-                                    meetingState.collection?.scopeStartsAt,
-                                    meetingState.collection?.scopeEndsAt,
-                                    dates,
-                                    hydrated,
-                                ) {
-                                    if (hydrated) return@LaunchedEffect
-                                    val col = meetingState.collection ?: return@LaunchedEffect
-                                    if (meetingId != null && col.id.isNotBlank()) {
-                                        val restored =
-                                            AvailabilityConverter.toUnavailableSlots(
-                                                selectedIsoDates = dates,
-                                                myAvailable = col.myAvailable,
-                                                mySubmitted = col.mySubmitted,
-                                                scopeStartsAt = col.scopeStartsAt,
-                                                scopeEndsAt = col.scopeEndsAt,
-                                            )
-                                        localUnavailable.clear()
-                                        localUnavailable.addAll(restored)
-                                        hydrated = true
-                                    }
+                                LaunchedEffect(meetingId, currentScreen.value) {
+                                    draftReady = false
+                                    localAvailable.clear()
+                                    if (meetingId.isNullOrBlank()) return@LaunchedEffect
+                                    val seen = meetingViewModel.uiState.value.collectionLoadId
+                                    meetingViewModel.refreshCollection(meetingId)
+                                    val loaded =
+                                        meetingViewModel.uiState.first { state ->
+                                            state.collectionLoadId != seen &&
+                                                state.collection != null &&
+                                                state.activeMeeting?.id == meetingId
+                                        }
+                                    val col = loaded.collection ?: return@LaunchedEffect
+                                    val restored =
+                                        AvailabilityConverter.toAvailableSlots(
+                                            selectedIsoDates = dates,
+                                            myAvailable = col.myAvailable,
+                                            mySubmitted = col.mySubmitted,
+                                            scopeStartsAt = col.scopeStartsAt,
+                                            scopeEndsAt = col.scopeEndsAt,
+                                        )
+                                    localAvailable.clear()
+                                    localAvailable.addAll(restored)
+                                    draftReady = true
                                 }
-                                EditUnavailableScreen(
+                                EditAvailabilityScreen(
                                     selectedIsoDates = dates,
-                                    unavailableSlots = localUnavailable.toList(),
+                                    availableSlots = localAvailable.toList(),
                                     scopeStartsAt = scopeStartsAt,
                                     scopeEndsAt = scopeEndsAt,
                                     graceRemainingMillis = graceLeft,
                                     saving = meetingState.mutating,
-                                    onToggleSlot = { slot ->
-                                        if (meetingState.mutating) return@EditUnavailableScreen
-                                        if (!AvailabilityConverter.isSlotInScope(
+                                    ready = draftReady,
+                                    onPaint = { slot, select ->
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
+                                        if (!slot.isInEditorWindow()) return@EditAvailabilityScreen
+                                        if (
+                                            !AvailabilityConverter.isSlotInScope(
                                                 slot,
                                                 scopeStartsAt,
                                                 scopeEndsAt,
                                             )
                                         ) {
-                                            return@EditUnavailableScreen
+                                            return@EditAvailabilityScreen
                                         }
-                                        val idx =
-                                            localUnavailable.indexOfFirst { it.matches(slot) }
-                                        if (idx >= 0) {
-                                            localUnavailable.removeAt(idx)
+                                        if (select) {
+                                            if (localAvailable.none { it.matches(slot) }) localAvailable.add(slot)
                                         } else {
-                                            localUnavailable.add(slot)
+                                            val idx = localAvailable.indexOfFirst { it.matches(slot) }
+                                            if (idx >= 0) localAvailable.removeAt(idx)
                                         }
                                     },
-                                    onBulkSetSlots = { slots, markUnavailable ->
-                                        if (meetingState.mutating) return@EditUnavailableScreen
-                                        val selectable =
-                                            slots.filter {
-                                                AvailabilityConverter.isSlotInScope(
-                                                    it,
-                                                    scopeStartsAt,
-                                                    scopeEndsAt,
-                                                )
-                                            }
-                                        if (selectable.isEmpty()) return@EditUnavailableScreen
-                                        val next =
-                                            UnavailableBulkToggle.apply(
-                                                current = localUnavailable.toList(),
-                                                selectable = selectable,
-                                                markUnavailable = markUnavailable,
-                                            )
-                                        localUnavailable.clear()
-                                        localUnavailable.addAll(next)
+                                    onSetSlots = { slots ->
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
+                                        localAvailable.clear()
+                                        localAvailable.addAll(slots.filter { it.isInEditorWindow() })
                                     },
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onSaveClick = {
-                                        if (meetingState.mutating) return@EditUnavailableScreen
+                                        if (!draftReady || meetingState.mutating) return@EditAvailabilityScreen
                                         val payload =
                                             AvailabilityConverter.toAvailablePayload(
                                                 selectedIsoDates = dates,
-                                                unavailable = localUnavailable.toList(),
+                                                available = localAvailable.toList(),
                                                 scopeStartsAt = scopeStartsAt,
                                                 scopeEndsAt = scopeEndsAt,
                                             )
@@ -591,8 +684,10 @@ fun FaceRoot(
                                 )
                             }
                             "ai_result" -> {
+                                val comparisonByOrder = meetingState.aiComparison.associateBy { it.sortOrder }
                                 val apiOptions =
                                     meetingState.candidates.mapIndexed { index, c ->
+                                        val comparison = comparisonByOrder[c.sortOrder]
                                         RecommendationOption(
                                             rank =
                                                 when (index) {
@@ -607,23 +702,49 @@ fun FaceRoot(
                                                 },
                                             timeText = TimeFmt.slotLabel(c.startsAt, c.endsAt),
                                             infoText =
-                                                "${c.availableCount}명 가능 · 득표 ${c.voteCount}" +
-                                                    if (c.memberNicknames.isNotEmpty()) {
-                                                        "\n${c.memberNicknames.joinToString(", ")}"
-                                                    } else {
-                                                        ""
-                                                    },
+                                                "${c.availableCount}명 가능 · " +
+                                                    TimeFmt.durationLabel(c.startsAt, c.endsAt) +
+                                                    " · 득표 ${c.voteCount}",
+                                            nicknameText = c.memberNicknames.joinToString(", "),
                                             fitRate = "${c.availableCount}",
                                             candidateId = c.id,
+                                            pros = comparison?.pros.orEmpty(),
+                                            cons = comparison?.cons.orEmpty(),
+                                            hasComparison = comparison != null,
                                         )
                                     }
                                 val voting = meetingState.candidatesStatus.equals("VOTING", ignoreCase = true)
+                                val failed = meetingState.activeMeeting?.status.equals("FAILED", ignoreCase = true)
+                                val confirmed =
+                                    meetingState.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true) ||
+                                        meetingState.candidatesStatus.equals("CONFIRMED", ignoreCase = true)
+                                val canOpenResult = confirmed || (apiOptions.size == 1 && !voting && !failed)
+                                val inputDeadlineText =
+                                    meetingState.collection?.closesAt?.let(TimeFmt::deadlineLabel)
+                                val inputRemainingText =
+                                    inputDeadlineRemaining
+                                        ?.takeIf { it > 0L }
+                                        ?.let(SchedulePhase::formatHourCountdown)
+                                val graceRemainingText = graceLeft?.let(SchedulePhase::formatMinuteCountdown)
+                                val voteDeadlineText = meetingState.votingEndsAt?.let(TimeFmt::deadlineLabel)
+                                val voteRemainingText =
+                                    voteRemaining?.let { SchedulePhase.formatHourCountdown(it.coerceAtLeast(0L)) }
                                 AiResultScreen(
                                     meetingTitle =
                                         meetingState.activeMeeting?.title
                                             ?: detailAppointment.value?.title.orEmpty(),
+                                    step = resultStep,
                                     candidates = apiOptions,
                                     aiSummary = meetingState.aiSummary,
+                                    doneCount = meetingState.collection?.doneCount ?: 0,
+                                    memberCount = meetingState.collection?.memberCount ?: 0,
+                                    showCollection = meetingState.collection != null,
+                                    inputDeadlineText = inputDeadlineText,
+                                    inputRemainingText = inputRemainingText,
+                                    graceRemainingText = graceRemainingText,
+                                    voteDeadlineText = voteDeadlineText,
+                                    voteRemainingText = if (voting) voteRemainingText else null,
+                                    excludedSoonCount = meetingState.excludedSoonCount,
                                     multiSelectIds = meetingState.selectedCandidateIds,
                                     onToggleCandidateId =
                                         if (voting) {
@@ -631,31 +752,16 @@ fun FaceRoot(
                                         } else {
                                             null
                                         },
-                                    confirmLabel =
-                                        when {
-                                            voting -> "선택한 후보에 투표하기"
-                                            apiOptions.size == 1 -> "결과 보기"
-                                            apiOptions.isEmpty() -> "후보 없음"
-                                            else -> "이 시간으로 최종 확정하기"
-                                        },
-                                    emptyMessage =
-                                        when (meetingState.activeMeeting?.status?.uppercase()) {
-                                            "COLLECTING" -> "아직 입력·조율이 끝나지 않았습니다."
-                                            "FAILED" -> "조율 가능한 후보가 없습니다."
-                                            else -> "아직 조율 후보가 없습니다."
-                                        },
-                                    coordinating = coordinating,
+                                    voting = voting,
+                                    canOpenResult = canOpenResult,
                                     aiComparing = aiComparing,
+                                    failed = failed,
                                     isLoading = meetingState.mutating || meetingState.loading,
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onConfirmFinal = {
                                         when {
                                             voting -> meetingViewModel.submitVotes()
-                                            meetingState.activeMeeting?.status.equals("CONFIRMED", true) -> {
-                                                meetingViewModel.refreshResult()
-                                                currentScreen.value = "result"
-                                            }
-                                            apiOptions.size == 1 -> {
+                                            canOpenResult -> {
                                                 meetingViewModel.refreshResult()
                                                 currentScreen.value = "result"
                                             }

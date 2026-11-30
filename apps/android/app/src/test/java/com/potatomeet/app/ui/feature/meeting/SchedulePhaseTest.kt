@@ -49,6 +49,38 @@ class SchedulePhaseTest {
     fun formatCountdown_roundsUpPartialSecond() {
         assertEquals("3:00", SchedulePhase.formatCountdown(180_000))
         assertEquals("0:01", SchedulePhase.formatCountdown(1))
+        assertEquals("03:00", SchedulePhase.formatMinuteCountdown(180_000))
+        assertEquals("00:00:01", SchedulePhase.formatHourCountdown(1))
+        assertEquals("02:14:35", SchedulePhase.formatHourCountdown((2 * 3600 + 14 * 60 + 35) * 1000L))
+    }
+
+    @Test
+    fun resultStep_followsServerStatusWithoutInventingAPhase() {
+        assertEquals(
+            ResultStep.INPUT,
+            SchedulePhase.resultStep("COLLECTING", "OPEN", false, null, 0),
+        )
+        assertEquals(
+            ResultStep.GRACE,
+            SchedulePhase.resultStep("COLLECTING", "OPEN", true, 10_000, 0),
+        )
+        assertEquals(
+            ResultStep.CALCULATING,
+            SchedulePhase.resultStep("COLLECTING", "OPEN", true, 0, 0),
+        )
+        assertEquals(
+            ResultStep.CALCULATING,
+            SchedulePhase.resultStep("COLLECTING", "CLOSED", false, null, 0),
+        )
+        assertEquals(
+            ResultStep.VOTE,
+            SchedulePhase.resultStep("VOTING", "CLOSED", false, null, 2),
+        )
+        assertEquals(
+            ResultStep.CONFIRMED,
+            SchedulePhase.resultStep("CONFIRMED", "CLOSED", false, null, 1),
+        )
+        assertNull(SchedulePhase.resultStep("FAILED", "CLOSED", false, null, 0))
     }
 
     @Test
@@ -175,5 +207,21 @@ class SchedulePhaseTest {
                 2,
             ),
         )
+    }
+
+    @Test
+    fun resultActions_followTheVisibleState() {
+        assertEquals(ResultAction.VOTE, SchedulePhase.resultAction(true, false, false, ResultStep.VOTE))
+        assertEquals(ResultAction.OPEN_RESULT, SchedulePhase.resultAction(false, true, false, ResultStep.CONFIRMED))
+        assertEquals(ResultAction.READJUST, SchedulePhase.resultAction(false, false, true, null))
+        assertEquals(ResultAction.WAIT_GRACE, SchedulePhase.resultAction(false, false, false, ResultStep.GRACE))
+        assertEquals(ResultAction.CALCULATING, SchedulePhase.resultAction(false, false, false, ResultStep.CALCULATING))
+        assertEquals(ResultAction.WAIT_INPUT, SchedulePhase.resultAction(false, false, false, ResultStep.INPUT))
+        assertTrue(SchedulePhase.resultButtonEnabled(false, true, false, 2))
+        assertFalse(SchedulePhase.resultButtonEnabled(true, true, false, 2))
+        assertFalse(SchedulePhase.resultButtonEnabled(false, false, false, 0))
+        assertEquals(ConsDisplay.NONE, SchedulePhase.consDisplay(true, 0))
+        assertEquals(ConsDisplay.LINES, SchedulePhase.consDisplay(true, 2))
+        assertEquals(ConsDisplay.HIDDEN, SchedulePhase.consDisplay(false, 0))
     }
 }

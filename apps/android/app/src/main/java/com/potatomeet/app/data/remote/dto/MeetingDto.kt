@@ -90,6 +90,13 @@ data class CollectionResponse(
 )
 
 @Serializable
+data class AiComparisonDto(
+    val sortOrder: Int,
+    val pros: List<String> = emptyList(),
+    val cons: List<String> = emptyList(),
+)
+
+@Serializable
 data class CandidateDto(
     val id: String,
     val startsAt: String,
@@ -107,6 +114,7 @@ data class CandidatesResponse(
     val status: String,
     val revision: Int,
     val aiSummary: String? = null,
+    val aiComparison: List<AiComparisonDto>? = null,
     val votingEndsAt: String? = null,
     val excludedSoonCount: Int = 0,
     val myBallotSubmitted: Boolean = false,
