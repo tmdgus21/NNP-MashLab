@@ -1365,6 +1365,108 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* Ad film between the chat example and the Potato Meet screens */
+.ad-film-band {
+  background: #fff7e8;
+  border-bottom: 1px solid var(--line);
+}
+
+.ad-film-frame {
+  position: relative;
+  width: min(960px, 100%);
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #2a1b10;
+  border: 1px solid rgba(42, 27, 16, .14);
+  box-shadow: 0 18px 42px rgba(42, 27, 16, .1);
+}
+
+.ad-film-frame iframe,
+.ad-film-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.ad-film-play {
+  display: block;
+  padding: 0;
+  cursor: pointer;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 224, 115, .35), transparent 42%),
+    linear-gradient(180deg, #6b3d1e 0%, #2a1b10 100%);
+}
+
+.ad-film-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ad-film-play-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 74px;
+  height: 74px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--yolk);
+  box-shadow: 0 10px 24px rgba(42, 27, 16, .28);
+}
+
+.ad-film-play-icon::before {
+  content: "";
+  position: absolute;
+  left: 30px;
+  top: 24px;
+  border-style: solid;
+  border-width: 13px 0 13px 20px;
+  border-color: transparent transparent transparent var(--ink);
+}
+
+.ad-film-fallback {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: #fffdf9;
+  background: #2a1b10;
+}
+
+.ad-film-fallback a {
+  color: var(--yolk);
+  font-weight: 800;
+}
+
+.ad-film-fallback[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .ad-film-play-icon {
+    width: 58px;
+    height: 58px;
+  }
+  .ad-film-play-icon::before {
+    left: 23px;
+    top: 18px;
+    border-width: 11px 0 11px 16px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1516,6 +1618,27 @@ footer {
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="band ad-film-band" id="adFilm" aria-labelledby="adFilmHeading">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 id="adFilmHeading">광고 영상</h2>
+        <p>클릭하면 재생돼요.</p>
+      </div>
+    </div>
+    <div class="ad-film-frame" id="adFilmFrame">
+      <button type="button" class="ad-film-play" id="adFilmPlay" aria-label="Potato Meet 광고 영상 재생">
+        <img class="ad-film-thumb" alt="" src="https://i.ytimg.com/vi/gSvpirkRCHw/hqdefault.jpg">
+        <span class="ad-film-play-icon" aria-hidden="true"></span>
+      </button>
+      <p class="ad-film-fallback" id="adFilmFallback" hidden>
+        영상을 재생하지 못했습니다.
+        <a href="https://www.youtube.com/watch?v=gSvpirkRCHw" rel="noopener noreferrer" target="_blank">유튜브에서 보기</a>
+      </p>
     </div>
   </div>
 </section>
@@ -3122,6 +3245,70 @@ footer {
   drawPoke();
   drawSlice();
   onScroll();
+})();
+</script>
+<script>
+(function () {
+  var VIDEO_ID = "gSvpirkRCHw";
+  var play = document.getElementById("adFilmPlay");
+  var frame = document.getElementById("adFilmFrame");
+  var fallback = document.getElementById("adFilmFallback");
+  if (!play || !frame || !fallback) return;
+
+  var thumb = play.querySelector("img");
+  if (thumb) thumb.addEventListener("error", function () { thumb.remove(); });
+
+  var failed = false;
+  function showFallback() {
+    if (failed) return;
+    failed = true;
+    var player = frame.querySelector("iframe");
+    if (player) player.remove();
+    if (play.parentNode) play.remove();
+    fallback.hidden = false;
+  }
+
+  play.addEventListener("click", function () {
+    if (failed || frame.querySelector("iframe")) return;
+    var iframe = document.createElement("iframe");
+    iframe.title = "Potato Meet 광고 영상";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.src = "https://www.youtube-nocookie.com/embed/" + VIDEO_ID + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1";
+    var loaded = false;
+    iframe.addEventListener("load", function () { loaded = true; });
+    iframe.addEventListener("error", showFallback);
+    play.remove();
+    frame.insertBefore(iframe, fallback);
+
+    function attach() {
+      if (failed || !window.YT || !YT.Player) return;
+      new YT.Player(iframe, {
+        events: {
+          onError: showFallback
+        }
+      });
+    }
+
+    if (window.YT && YT.Player) {
+      attach();
+    } else {
+      var previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof previous === "function") previous();
+        attach();
+      };
+      var api = document.createElement("script");
+      api.src = "https://www.youtube.com/iframe_api";
+      api.onerror = showFallback;
+      document.head.appendChild(api);
+    }
+
+    window.setTimeout(function () {
+      if (!loaded) showFallback();
+    }, 12000);
+  });
 })();
 </script>
 </body>
