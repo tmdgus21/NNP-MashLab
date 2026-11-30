@@ -32,6 +32,15 @@ class LandingPageTests(unittest.TestCase):
         self.assertIn("oranganman.site", response.text)
         self.assertIn('aria-label="https://oranganman.site/ 로 이동하는 QR 코드"', response.text)
         self.assertIn("<svg", response.text)
+        chaos = response.text.find('id="chatChaos"')
+        film = response.text.find('id="adFilm"')
+        eight = response.text.find('id="eightScreens"')
+        self.assertTrue(0 <= chaos < film < eight)
+        self.assertIn("gSvpirkRCHw", response.text)
+        self.assertIn("https://www.youtube.com/watch?v=gSvpirkRCHw", response.text)
+        self.assertIn("aspect-ratio: 16 / 9", response.text)
+        self.assertIn('id="adFilmPlay"', response.text)
+        self.assertNotIn("<iframe", response.text)
 
     def test_root_head(self):
         self.assertEqual(self.client.head("/").status_code, 200)
