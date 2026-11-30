@@ -135,8 +135,8 @@ class ScheduleSseSweepTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(200, cands.status_code, cands.text)
         body = cands.json()
         self.assertEqual("두 명이 모두 가능한 2시간 구간입니다.", body["aiSummary"])
-        self.assertIsNone(body["aiComparison"])
-        self.assertGreaterEqual(len(body["candidates"]), 1)
+        self.assertEqual(len(body["candidates"]), len(body["aiComparison"]))
+        self.assertGreaterEqual(len(body["aiComparison"][0]["pros"]), 1)
 
     def test_candidates_exposes_ai_comparison_v2(self):
         h1 = self._register()
@@ -182,10 +182,10 @@ class ScheduleSseSweepTests(unittest.IsolatedAsyncioTestCase):
         body = cands.json()
         self.assertEqual("요약 문장입니다.", body["aiSummary"])
         self.assertEqual(
-            [{"sortOrder": 1, "pros": ["전원 참석", "가장 빠른 일정"], "cons": ["저녁 시간대"]}],
-            body["aiComparison"],
+            {"sortOrder": 1, "pros": ["전원 참석", "가장 빠른 일정"], "cons": ["저녁 시간대"]},
+            body["aiComparison"][0],
         )
-        self.assertGreaterEqual(len(body["candidates"]), 1)
+        self.assertEqual(len(body["candidates"]), len(body["aiComparison"]))
 
     def test_sweep_grace_idempotent(self):
         h1 = self._register()

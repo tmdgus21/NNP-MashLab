@@ -52,6 +52,7 @@ fun RoomDetailScreen(
     myAvailableLines: List<AvailabilityConverter.DisplayLine> = emptyList(),
     graceRemainingMillis: Long? = null,
     coordinating: Boolean = false,
+    canInvite: Boolean = true,
     onBackClick: () -> Unit,
     onEditAvailabilityClick: () -> Unit,
     onAiResultClick: () -> Unit,
@@ -137,7 +138,7 @@ fun RoomDetailScreen(
                                     color = Color(0xFF4A3B32),
                                 )
                                 Text(
-                                    text = "후보일 ${selectedLabels.size}개",
+                                    text = "모임 날짜 ${selectedLabels.size}개",
                                     fontSize = 11.sp,
                                     color = Color(0xFFFF8F00),
                                     fontWeight = FontWeight.Bold,
@@ -220,6 +221,7 @@ fun RoomDetailScreen(
                         fontWeight = if (appointment.code.isNotBlank()) FontWeight.Bold else FontWeight.Normal,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    if (canInvite) {
                     Button(
                         onClick = {
                             if (appointment.code.isNotBlank()) {
@@ -239,6 +241,13 @@ fun RoomDetailScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF3C1E1E),
+                        )
+                    }
+                    } else {
+                        Text(
+                            text = "일정 입력이 마감되어 새 참여자는 들어올 수 없습니다.",
+                            fontSize = 12.sp,
+                            color = Color(0xFF888888),
                         )
                     }
 
@@ -272,7 +281,7 @@ fun RoomDetailScreen(
                         }
                         myAvailableLines.isEmpty() -> {
                             Text(
-                                text = "설정된 불가능 시간이 없습니다.",
+                                text = "입력한 범위는 모두 가능한 시간입니다.",
                                 fontSize = 13.sp,
                                 color = Color.Gray,
                             )

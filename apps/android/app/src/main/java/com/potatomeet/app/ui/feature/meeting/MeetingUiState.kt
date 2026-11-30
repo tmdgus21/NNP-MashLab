@@ -1,5 +1,6 @@
 package com.potatomeet.app.ui.feature.meeting
 
+import com.potatomeet.app.data.remote.dto.AiComparisonDto
 import com.potatomeet.app.data.remote.dto.CandidateDto
 import com.potatomeet.app.data.remote.dto.CollectionResponse
 import com.potatomeet.app.data.remote.dto.MeetingDto
@@ -16,8 +17,12 @@ data class MeetingUiState(
     val candidates: List<CandidateDto> = emptyList(),
     val candidatesStatus: String = "",
     val aiSummary: String? = null,
+    val aiComparison: List<AiComparisonDto> = emptyList(),
     val aiWaitStartedAtMillis: Long? = null,
     val votingEndsAt: String? = null,
+    val excludedSoonCount: Int = 0,
+    val candidatesServerTime: String? = null,
+    val candidatesObservedAtMillis: Long? = null,
     val myBallotSubmitted: Boolean = false,
     val selectedCandidateIds: Set<String> = emptySet(),
     val result: ResultResponse? = null,

@@ -1111,6 +1111,7 @@ def candidates_view(
             db.get(ScheduleVoteBallot, (run.id, member_id)) is not None
         )
     out = []
+    fact_items = []
     for c in cands:
         mids = list(
             db.scalars(
@@ -1127,6 +1128,7 @@ def candidates_view(
             )
             or 0
         )
+        known = [mid for mid in mids if mid in members]
         out.append(
             {
                 "id": c.id,
@@ -1135,14 +1137,41 @@ def candidates_view(
                 "availableCount": c.available_count,
                 "sortOrder": c.sort_order,
                 "voteCount": vote_count,
-                "memberNicknames": [
-                    members[mid].nickname for mid in mids if mid in members
-                ],
+                "memberNicknames": [members[mid].nickname for mid in known],
             }
         )
-    from schedule.ai_summary import parse_stored_summary
+        fact_items.append(
+            {
+                "rank": c.sort_order,
+                "starts_at": c.starts_at,
+                "ends_at": c.ends_at,
+                "nicknames": [members[mid].nickname for mid in known],
+                "member_ids": known,
+            }
+        )
+    participant_ids = set(
+        db.scalars(
+            select(ScheduleResponse.room_member_id).where(
+                ScheduleResponse.collection_id == run.collection_id
+            )
+        ).all()
+    )
+    participants = sorted(
+        ((mid, members[mid].nickname) for mid in participant_ids if mid in members),
+        key=lambda pair: (pair[1], pair[0]),
+    )
+    if not participants:
+        seen = {}
+        for item in fact_items:
+            for mid, nick in zip(item["member_ids"], item["nicknames"]):
+                seen.setdefault(mid, nick)
+        participants = sorted(seen.items(), key=lambda pair: (pair[1], pair[0]))
+    from schedule.ai_summary import merge_comparison, objective_comparison, parse_stored_summary
 
-    ai_summary, ai_comparison = parse_stored_summary(run.ai_summary)
+    ai_summary, stored_comparison = parse_stored_summary(run.ai_summary)
+    ai_comparison = merge_comparison(
+        stored_comparison, objective_comparison(fact_items, participants)
+    )
     return {
         "runId": run.id,
         "candidates": out,

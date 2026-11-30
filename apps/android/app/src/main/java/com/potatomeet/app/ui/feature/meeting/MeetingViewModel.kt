@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.potatomeet.app.core.ApiError
 import com.potatomeet.app.core.TimeFmt
+import com.potatomeet.app.data.remote.dto.CandidatesResponse
 import com.potatomeet.app.data.remote.dto.CollectionResponse
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import com.potatomeet.app.data.repository.MeetingRepository
@@ -193,7 +194,13 @@ class MeetingViewModel
                     candidates = if (sameMeeting) it.candidates else emptyList(),
                     candidatesStatus = if (sameMeeting) it.candidatesStatus else "",
                     aiSummary = if (sameMeeting) it.aiSummary else null,
+                    aiComparison = if (sameMeeting) it.aiComparison else emptyList(),
                     aiWaitStartedAtMillis = if (sameMeeting) it.aiWaitStartedAtMillis else null,
+                    votingEndsAt = if (sameMeeting) it.votingEndsAt else null,
+                    excludedSoonCount = if (sameMeeting) it.excludedSoonCount else 0,
+                    candidatesServerTime = if (sameMeeting) it.candidatesServerTime else null,
+                    candidatesObservedAtMillis = if (sameMeeting) it.candidatesObservedAtMillis else null,
+                    myBallotSubmitted = if (sameMeeting) it.myBallotSubmitted else false,
                     result = if (sameMeeting) it.result else null,
                     selectedCandidateIds = if (sameMeeting) it.selectedCandidateIds else emptySet(),
                     meetings = listOf(meeting) + it.meetings.filterNot { m -> m.id == meeting.id },
@@ -417,27 +424,15 @@ class MeetingViewModel
                             state
                         } else {
                             state
+                                .withCandidateView(res, now)
                                 .copy(
-                                    candidates = res.candidates,
-                                    candidatesStatus = res.status,
-                                    aiSummary = res.aiSummary,
-                                    aiWaitStartedAtMillis =
-                                        SchedulePhase.aiWaitStartedAt(
-                                            state.aiWaitStartedAtMillis,
-                                            res.aiSummary,
-                                            res.candidates.size,
-                                            now,
-                                        ),
-                                    votingEndsAt = res.votingEndsAt,
-                                    myBallotSubmitted = res.myBallotSubmitted,
                                     selectedCandidateIds =
                                         if (res.myBallotSubmitted) {
                                             state.selectedCandidateIds
                                         } else {
                                             state.selectedCandidateIds.intersect(res.candidates.map { c -> c.id }.toSet())
                                         },
-                                ).withConfirmedStatus(res.status)
-                                .withMeetingRevision(res.revision)
+                                )
                         }
                     }
                     if (res.status.uppercase() == "CONFIRMED" && isCurrent(id, epoch)) {
@@ -504,23 +499,7 @@ class MeetingViewModel
                         if (state.activeMeeting?.id != meeting.id) {
                             state.copy(mutating = false)
                         } else {
-                            state
-                                .copy(
-                                    mutating = false,
-                                    candidates = res.candidates,
-                                    candidatesStatus = res.status,
-                                    aiSummary = res.aiSummary,
-                                    aiWaitStartedAtMillis =
-                                        SchedulePhase.aiWaitStartedAt(
-                                            state.aiWaitStartedAtMillis,
-                                            res.aiSummary,
-                                            res.candidates.size,
-                                            now,
-                                        ),
-                                    votingEndsAt = res.votingEndsAt,
-                                    myBallotSubmitted = res.myBallotSubmitted,
-                                ).withConfirmedStatus(res.status)
-                                .withMeetingRevision(res.revision)
+                            state.withCandidateView(res, now).copy(mutating = false)
                         }
                     }
                     _events.tryEmit(MeetingEvent.Toast(if (ids.isEmpty()) "빈 투표를 제출했습니다." else "투표를 저장했습니다."))
@@ -647,8 +626,15 @@ class MeetingViewModel
                     collectionObservedAtMillis = null,
                     coordinationWaitStartedAtMillis = null,
                     candidates = emptyList(),
+                    candidatesStatus = "",
                     aiSummary = null,
+                    aiComparison = emptyList(),
                     aiWaitStartedAtMillis = null,
+                    votingEndsAt = null,
+                    excludedSoonCount = 0,
+                    candidatesServerTime = null,
+                    candidatesObservedAtMillis = null,
+                    myBallotSubmitted = false,
                     result = null,
                     selectedCandidateIds = emptySet(),
                     inviteCode = null,
@@ -674,6 +660,38 @@ class MeetingViewModel
                     }
                 }
         }
+
+        private fun MeetingUiState.withCandidateView(
+            res: CandidatesResponse,
+            now: Long,
+        ): MeetingUiState =
+            copy(
+                candidates = res.candidates,
+                candidatesStatus = res.status,
+                aiSummary = res.aiSummary,
+                aiComparison = res.aiComparison.orEmpty(),
+                aiWaitStartedAtMillis =
+                    SchedulePhase.aiWaitStartedAt(
+                        aiWaitStartedAtMillis,
+                        res.aiSummary,
+                        res.candidates.size,
+                        now,
+                    ),
+                votingEndsAt = res.votingEndsAt,
+                excludedSoonCount = res.excludedSoonCount,
+                candidatesServerTime = res.serverTime,
+                candidatesObservedAtMillis =
+                    SchedulePhase.clockSampleAt(
+                        previousGraceUntil = votingEndsAt,
+                        previousServerTime = candidatesServerTime,
+                        previousSampleAt = candidatesObservedAtMillis,
+                        nextGraceUntil = res.votingEndsAt,
+                        nextServerTime = res.serverTime,
+                        now = now,
+                    ),
+                myBallotSubmitted = res.myBallotSubmitted,
+            ).withConfirmedStatus(res.status)
+                .withMeetingRevision(res.revision)
 
         private fun MeetingUiState.withMeetingRevision(revision: Int?): MeetingUiState {
             val meeting = activeMeeting ?: return this
@@ -706,7 +724,12 @@ class MeetingViewModel
                 candidates = if (cycleChanged) emptyList() else candidates,
                 candidatesStatus = if (cycleChanged) "" else candidatesStatus,
                 aiSummary = if (cycleChanged) null else aiSummary,
+                aiComparison = if (cycleChanged) emptyList() else aiComparison,
                 aiWaitStartedAtMillis = if (cycleChanged) null else aiWaitStartedAtMillis,
+                votingEndsAt = if (cycleChanged) null else votingEndsAt,
+                excludedSoonCount = if (cycleChanged) 0 else excludedSoonCount,
+                candidatesServerTime = if (cycleChanged) null else candidatesServerTime,
+                candidatesObservedAtMillis = if (cycleChanged) null else candidatesObservedAtMillis,
                 selectedCandidateIds = if (cycleChanged) emptySet() else selectedCandidateIds,
                 coordinationWaitStartedAtMillis =
                     if (cycleChanged) null else coordinationWaitStartedAtMillis,

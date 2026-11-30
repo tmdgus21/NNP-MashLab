@@ -21,8 +21,8 @@
 | P3 모임 생성 | 완료(최소) | 닉네임·날짜 필드 추가. category/duration/location 미전송 |
 | P4 상세·공유·삭제 | 부분 | Home 다이얼로그 수준. 전용 상세 화면 없음 |
 | P5 30분 불가 격자 | **미완** | face 시간대 추가 UX로 우회 연동 |
-| P6 후보·AI 요약 | 부분 | AiRecommendationScreen + API. slotCounts UI 없음 |
-| P7 복수 투표 | 부분 | 후보 카드 다중 선택 |
+| P6 후보·AI 요약 | 부분 | AiResultScreen이 입력·유예·계산 단계, aiSummary, 후보별 pros·cons를 표시. slotCounts UI 없음 |
+| P7 복수 투표 | 부분 | 후보 카드 다중 선택, 투표 마감 시각·남은 시간 |
 | P8 확정 결과 | 완료(최소) | ResultScreen 신규(톤만 face 맞춤) |
 | P9 알림 설정 | **미착수** | |
 | SSE | 완료(앱) | 화면 STARTED 생명주기 세분화는 후속 |

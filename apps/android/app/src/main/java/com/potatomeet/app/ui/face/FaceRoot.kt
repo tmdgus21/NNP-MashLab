@@ -12,6 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -23,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.potatomeet.app.core.TimeFmt
 import com.potatomeet.app.ui.face.components.rememberAiClock
@@ -89,6 +93,29 @@ fun FaceRoot(
             meetingState.collectionObservedAtMillis,
         )
     val graceLeft = graceRemaining?.takeIf { it > 0L }
+    val inputDeadlineRemaining =
+        rememberGraceRemainingMillis(
+            meetingState.collection?.closesAt,
+            collectionServerTime,
+            meetingState.collectionObservedAtMillis,
+        )
+    val voteRemaining =
+        rememberGraceRemainingMillis(
+            meetingState.votingEndsAt,
+            meetingState.candidatesServerTime,
+            meetingState.candidatesObservedAtMillis,
+        )
+    val resultStep =
+        SchedulePhase.resultStep(
+            meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
+            collectionStatus = meetingState.collection?.status,
+            graceUntilPresent = !graceUntil.isNullOrBlank(),
+            graceRemainingMillis = graceRemaining,
+            candidateCount = meetingState.candidates.size,
+        )
+    var watchAiClose by remember { mutableStateOf(false) }
+    val voteDeadlineDue = voteRemaining != null && voteRemaining <= 0L
+    val inputDeadlineDue = inputDeadlineRemaining != null && inputDeadlineRemaining <= 0L
     val waitingForClose =
         SchedulePhase.isCoordinating(
             meetingStatus = meetingState.activeMeeting?.status.orEmpty(),
@@ -135,6 +162,85 @@ fun FaceRoot(
             ) {
                 return@LaunchedEffect
             }
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME && currentScreen.value == "ai_result") {
+                    meetingViewModel.refreshActive()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(currentScreen.value) {
+        if (currentScreen.value == "ai_result") {
+            meetingViewModel.refreshActive()
+        }
+    }
+    LaunchedEffect(
+        currentScreen.value,
+        meetingState.activeMeeting?.status,
+        meetingState.candidatesStatus,
+    ) {
+        val onAi = currentScreen.value == "ai_result"
+        val confirmed =
+            meetingState.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true) ||
+                meetingState.candidatesStatus.equals("CONFIRMED", ignoreCase = true)
+        if (!onAi) {
+            watchAiClose = false
+            return@LaunchedEffect
+        }
+        if (!confirmed) {
+            watchAiClose = true
+            return@LaunchedEffect
+        }
+        if (watchAiClose) {
+            watchAiClose = false
+            currentScreen.value = "result"
+        }
+    }
+    LaunchedEffect(currentScreen.value, meetingState.votingEndsAt, voteDeadlineDue, meetingState.candidatesStatus) {
+        val voting =
+            currentScreen.value == "ai_result" &&
+                voteDeadlineDue &&
+                meetingState.candidatesStatus.equals("VOTING", ignoreCase = true)
+        if (!voting) return@LaunchedEffect
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < SchedulePhase.COORDINATION_WAIT_MS) {
+            val state = meetingViewModel.uiState.value
+            val stillVoting =
+                state.candidatesStatus.equals("VOTING", ignoreCase = true) &&
+                    !state.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true)
+            if (!stillVoting) return@LaunchedEffect
+            meetingViewModel.refreshActive()
+            delay(15_000)
+        }
+    }
+    LaunchedEffect(
+        currentScreen.value,
+        meetingState.collection?.closesAt,
+        inputDeadlineDue,
+        meetingState.collection?.status,
+        meetingState.activeMeeting?.status,
+    ) {
+        val due =
+            currentScreen.value == "ai_result" &&
+                inputDeadlineDue &&
+                meetingState.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                meetingState.collection?.status.equals("OPEN", ignoreCase = true)
+        if (!due) return@LaunchedEffect
+        val started = System.currentTimeMillis()
+        while (System.currentTimeMillis() - started < SchedulePhase.COORDINATION_WAIT_MS) {
+            val state = meetingViewModel.uiState.value
+            val stillOpen =
+                state.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                    state.collection?.status.equals("OPEN", ignoreCase = true)
+            if (!stillOpen) return@LaunchedEffect
             meetingViewModel.refreshActive()
             delay(15_000)
         }
@@ -458,6 +564,10 @@ fun FaceRoot(
                                         myAvailableLines = unavailableLines,
                                         graceRemainingMillis = graceLeft,
                                         coordinating = coordinating,
+                                        canInvite =
+                                            meetingState.activeMeeting?.status.equals("COLLECTING", ignoreCase = true) &&
+                                                !col?.status.equals("CLOSED", ignoreCase = true) &&
+                                                !coordinating,
                                         onBackClick = { currentScreen.value = "home" },
                                         onEditAvailabilityClick = {
                                             currentScreen.value = "edit_unavailable"
@@ -591,8 +701,10 @@ fun FaceRoot(
                                 )
                             }
                             "ai_result" -> {
+                                val comparisonByOrder = meetingState.aiComparison.associateBy { it.sortOrder }
                                 val apiOptions =
                                     meetingState.candidates.mapIndexed { index, c ->
+                                        val comparison = comparisonByOrder[c.sortOrder]
                                         RecommendationOption(
                                             rank =
                                                 when (index) {
@@ -607,23 +719,49 @@ fun FaceRoot(
                                                 },
                                             timeText = TimeFmt.slotLabel(c.startsAt, c.endsAt),
                                             infoText =
-                                                "${c.availableCount}명 가능 · 득표 ${c.voteCount}" +
-                                                    if (c.memberNicknames.isNotEmpty()) {
-                                                        "\n${c.memberNicknames.joinToString(", ")}"
-                                                    } else {
-                                                        ""
-                                                    },
+                                                "${c.availableCount}명 가능 · " +
+                                                    TimeFmt.durationLabel(c.startsAt, c.endsAt) +
+                                                    " · 득표 ${c.voteCount}",
+                                            nicknameText = c.memberNicknames.joinToString(", "),
                                             fitRate = "${c.availableCount}",
                                             candidateId = c.id,
+                                            pros = comparison?.pros.orEmpty(),
+                                            cons = comparison?.cons.orEmpty(),
+                                            hasComparison = comparison != null,
                                         )
                                     }
                                 val voting = meetingState.candidatesStatus.equals("VOTING", ignoreCase = true)
+                                val failed = meetingState.activeMeeting?.status.equals("FAILED", ignoreCase = true)
+                                val confirmed =
+                                    meetingState.activeMeeting?.status.equals("CONFIRMED", ignoreCase = true) ||
+                                        meetingState.candidatesStatus.equals("CONFIRMED", ignoreCase = true)
+                                val canOpenResult = confirmed || (apiOptions.size == 1 && !voting && !failed)
+                                val inputDeadlineText =
+                                    meetingState.collection?.closesAt?.let(TimeFmt::deadlineLabel)
+                                val inputRemainingText =
+                                    inputDeadlineRemaining
+                                        ?.takeIf { it > 0L }
+                                        ?.let(SchedulePhase::formatHourCountdown)
+                                val graceRemainingText = graceLeft?.let(SchedulePhase::formatMinuteCountdown)
+                                val voteDeadlineText = meetingState.votingEndsAt?.let(TimeFmt::deadlineLabel)
+                                val voteRemainingText =
+                                    voteRemaining?.let { SchedulePhase.formatHourCountdown(it.coerceAtLeast(0L)) }
                                 AiResultScreen(
                                     meetingTitle =
                                         meetingState.activeMeeting?.title
                                             ?: detailAppointment.value?.title.orEmpty(),
+                                    step = resultStep,
                                     candidates = apiOptions,
                                     aiSummary = meetingState.aiSummary,
+                                    doneCount = meetingState.collection?.doneCount ?: 0,
+                                    memberCount = meetingState.collection?.memberCount ?: 0,
+                                    showCollection = meetingState.collection != null,
+                                    inputDeadlineText = inputDeadlineText,
+                                    inputRemainingText = inputRemainingText,
+                                    graceRemainingText = graceRemainingText,
+                                    voteDeadlineText = voteDeadlineText,
+                                    voteRemainingText = if (voting) voteRemainingText else null,
+                                    excludedSoonCount = meetingState.excludedSoonCount,
                                     multiSelectIds = meetingState.selectedCandidateIds,
                                     onToggleCandidateId =
                                         if (voting) {
@@ -631,31 +769,16 @@ fun FaceRoot(
                                         } else {
                                             null
                                         },
-                                    confirmLabel =
-                                        when {
-                                            voting -> "선택한 후보에 투표하기"
-                                            apiOptions.size == 1 -> "결과 보기"
-                                            apiOptions.isEmpty() -> "후보 없음"
-                                            else -> "이 시간으로 최종 확정하기"
-                                        },
-                                    emptyMessage =
-                                        when (meetingState.activeMeeting?.status?.uppercase()) {
-                                            "COLLECTING" -> "아직 입력·조율이 끝나지 않았습니다."
-                                            "FAILED" -> "조율 가능한 후보가 없습니다."
-                                            else -> "아직 조율 후보가 없습니다."
-                                        },
-                                    coordinating = coordinating,
+                                    voting = voting,
+                                    canOpenResult = canOpenResult,
                                     aiComparing = aiComparing,
+                                    failed = failed,
                                     isLoading = meetingState.mutating || meetingState.loading,
                                     onBackClick = { currentScreen.value = "room_detail" },
                                     onConfirmFinal = {
                                         when {
                                             voting -> meetingViewModel.submitVotes()
-                                            meetingState.activeMeeting?.status.equals("CONFIRMED", true) -> {
-                                                meetingViewModel.refreshResult()
-                                                currentScreen.value = "result"
-                                            }
-                                            apiOptions.size == 1 -> {
+                                            canOpenResult -> {
                                                 meetingViewModel.refreshResult()
                                                 currentScreen.value = "result"
                                             }

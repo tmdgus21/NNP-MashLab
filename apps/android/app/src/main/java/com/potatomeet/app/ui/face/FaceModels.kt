@@ -81,4 +81,8 @@ data class RecommendationOption(
     val infoText: String,
     val fitRate: String,
     val candidateId: String? = null,
+    val pros: List<String> = emptyList(),
+    val cons: List<String> = emptyList(),
+    val nicknameText: String = "",
+    val hasComparison: Boolean = false,
 )
