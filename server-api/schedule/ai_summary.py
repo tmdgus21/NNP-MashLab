@@ -211,12 +211,20 @@ def _load_summary_input(run_id: str) -> dict | None:
                     "starts_at": c.starts_at,
                     "ends_at": c.ends_at,
                     "nicknames": [nick_by_id[m] for m in mids if m in nick_by_id],
+                    "member_ids": [m for m in mids if m in nick_by_id],
                 }
             )
-        participants = sorted(nick_by_id[m] for m in participant_ids if m in nick_by_id)
+        participants = sorted(
+            ((m, nick_by_id[m]) for m in participant_ids if m in nick_by_id),
+            key=lambda pair: (pair[1], pair[0]),
+        )
         if not participants:
             # Older runs without responses: fall back to everyone seen in candidates.
-            participants = sorted({n for i in items for n in i["nicknames"]})
+            seen = {}
+            for item in items:
+                for mid, nick in zip(item["member_ids"], item["nicknames"]):
+                    seen.setdefault(mid, nick)
+            participants = sorted(seen.items(), key=lambda pair: (pair[1], pair[0]))
         return {"already": False, "facts": build_facts(items, participants)}
 
 
@@ -265,6 +273,14 @@ def date_label(dt: datetime) -> str:
     return f"{d.month}월 {d.day}일({_WEEKDAYS_KO[d.weekday()]})"
 
 
+def _people(participants: list) -> list[tuple]:
+    if not participants:
+        return []
+    if isinstance(participants[0], tuple):
+        return [(pid, nick) for pid, nick in participants]
+    return [(nick, nick) for nick in participants]
+
+
 def rank_reason(first: dict, second: dict) -> str:
     """Why rank 1 leads under sort_order (count DESC → duration DESC → start ASC)."""
     if first["available_count"] > second["available_count"]:
@@ -281,7 +297,11 @@ def hints(fact: dict) -> dict:
     if fact["everyone_available"]:
         pros.append("전원 참석")
     else:
-        names = ", ".join(missing) if len(missing) <= 2 else f"{len(missing)}명"
+        # Same nickname on two members cannot say who is absent.
+        if fact.get("missing_ambiguous") or len(missing) > 2:
+            names = f"{len(missing)}명"
+        else:
+            names = ", ".join(missing)
         cons.append(f"{names} 불참")
     if fact["is_earliest"]:
         pros.append("가장 빠른 일정")
@@ -296,24 +316,34 @@ def hints(fact: dict) -> dict:
     return {"pros": pros[:2], "cons": cons[:2]}
 
 
-def build_facts(items: list[dict], participants: list[str]) -> dict:
-    """items: rank, starts_at, ends_at, nicknames — sorted by rank. Pure."""
+def build_facts(items: list[dict], participants: list, *, limit: int | None = MAX_COMPARE_CANDIDATES) -> dict:
+    """items: rank, starts_at, ends_at, nicknames — sorted by rank. Pure.
+
+    participants may be nicknames or (member_id, nickname) pairs. Attendance uses
+    member_id when both sides have ids, so two people with the same nickname stay distinct.
+    limit=None keeps every candidate. The Qwen path keeps the default top 3.
+    """
+    people = _people(participants)
+    nick_counts: dict[str, int] = {}
+    for _, nick in people:
+        nick_counts[nick] = nick_counts.get(nick, 0) + 1
     items = sorted(items, key=lambda i: i["rank"])
-    top = items[:MAX_COMPARE_CANDIDATES]
+    chosen = items if limit is None else items[:limit]
     minutes_of = {
-        i["rank"]: int((i["ends_at"] - i["starts_at"]) / timedelta(minutes=1)) for i in top
+        i["rank"]: int((i["ends_at"] - i["starts_at"]) / timedelta(minutes=1)) for i in chosen
     }
-    earliest = min(i["starts_at"] for i in top)
+    earliest = min(i["starts_at"] for i in chosen)
     longest = max(minutes_of.values())
-    total = len(participants)
+    total = len(people)
     out = []
-    for i in top:
+    for i in chosen:
         minutes = minutes_of[i["rank"]]
-        present = set(i["nicknames"])
-        missing = [p for p in participants if p not in present]
-        count = len(i["nicknames"])
+        present = set(i.get("member_ids", i["nicknames"]))
+        missing = [nick for pid, nick in people if pid not in present]
+        count = len(i.get("member_ids", i["nicknames"]))
         out.append(
             {
+                "missing_ambiguous": any(nick_counts.get(nick, 0) > 1 for nick in missing),
                 "rank": i["rank"],
                 "label": f"{i['rank']}위",
                 "date": date_label(i["starts_at"]),
@@ -343,6 +373,31 @@ def build_facts(items: list[dict], participants: list[str]) -> dict:
     if len(out) >= 2:
         facts["rank_reason"] = rank_reason(out[0], out[1])
     return facts
+
+
+def objective_comparison(items: list[dict], participants: list) -> list[dict]:
+    """Server hints for every candidate, including ranks the model never sees."""
+    if not items:
+        return []
+    facts = build_facts(items, participants, limit=None)
+    return [
+        {
+            "sortOrder": c["rank"],
+            "pros": list(c["hints"]["pros"]),
+            "cons": list(c["hints"]["cons"]),
+        }
+        for c in facts["candidates"]
+    ]
+
+
+def merge_comparison(stored: list[dict] | None, objective: list[dict]) -> list[dict] | None:
+    """Keep a stored model comparison. Fill ranks it skipped, or everything when it is missing."""
+    if not stored:
+        return objective or None
+    if not objective:
+        return stored
+    by_order = {item["sortOrder"]: item for item in stored}
+    return [by_order.get(item["sortOrder"], item) for item in objective]
 
 
 def _example_facts() -> dict:
@@ -420,6 +475,33 @@ def _clean_text(text: str, *, join_words: bool) -> str:
     return out
 
 
+def _match_hint(text: str, hint_list: list[str]) -> str | None:
+    """Map a model phrase onto one hint. Extra particles still count as that hint."""
+    compact = text.replace(" ", "")
+    if not compact:
+        return None
+    exact = {hint.replace(" ", ""): hint for hint in hint_list}
+    if compact in exact:
+        return exact[compact]
+    hits = [hint for hint in hint_list if hint.replace(" ", "") in compact]
+    if len(hits) == 1:
+        return hits[0]
+    return None
+
+
+def _align_to_hints(cleaned: list[str], hint_list: list[str]) -> list[str]:
+    """Drop phrases the server did not hint, then add any hint the model skipped."""
+    used: list[str] = []
+    for text in cleaned:
+        snapped = _match_hint(text, hint_list)
+        if snapped and snapped not in used and len(snapped) <= MAX_ITEM_CHARS:
+            used.append(snapped)
+    for hint in hint_list:
+        if hint not in used and len(hint) <= MAX_ITEM_CHARS:
+            used.append(hint)
+    return used[:2]
+
+
 def _norm_number(value) -> str:
     f = float(value)
     return str(int(f)) if f.is_integer() else f"{f:g}"
@@ -483,7 +565,6 @@ def validate_output(raw: str, facts: dict) -> dict:
     texts = [summary]
     for item in comp:
         fact = by_rank[item["rank"]]
-        canon = {h.replace(" ", ""): h for h in fact["hints"]["pros"] + fact["hints"]["cons"]}
         out_item = {"rank": item["rank"]}
         for key in ("pros", "cons"):
             values = item.get(key)
@@ -492,10 +573,9 @@ def validate_output(raw: str, facts: dict) -> dict:
             cleaned = []
             for v in values:
                 v = _clean_text(v, join_words=True)
-                v = canon.get(v.replace(" ", ""), v)  # snap to server hint wording
                 if v:
                     cleaned.append(v)
-            out_item[key] = cleaned
+            out_item[key] = _align_to_hints(cleaned, fact["hints"][key])
         pros, cons = out_item["pros"], out_item["cons"]
         if not 1 <= len(pros) <= 2 or len(cons) > 2:
             raise ValueError(f"rank {item['rank']} item count")

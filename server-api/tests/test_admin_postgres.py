@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from sqlalchemy import select
 from database import initialize, engine, session, Room, now
-from admin.models import CycleArchive
+from admin.models import Account, CycleArchive
 from admin.lifecycle import extend, expire
 from unittest.mock import patch
 from workflow import new_meeting
@@ -18,6 +18,9 @@ class PostgresConcurrency(unittest.TestCase):
   self.assertEqual(engine().dialect.name,'postgresql')
   with patch.dict(os.environ,{'ADMIN_ENABLED':'1'}):
    initialize()
+   with session() as db, db.begin():
+    if db.get(Account, 'test-operator') is None:
+     db.add(Account(id='test-operator', login_email='test-operator@example.test', password_hash='x', nickname='테스트운영자', account_type='ADMIN', account_status='ACTIVE', admin_role='SUPER_ADMIN', approved=True))
    day=(now()+timedelta(days=3)).date().isoformat()
    with session() as db, db.begin():
     created=new_meeting(db, CreateMeeting.model_validate({'name':'동시성 테스트','title':'격리 DB 테스트','dates':[day],'roles':['진행'],'duration':30,'windowStart':540,'windowEnd':600}))

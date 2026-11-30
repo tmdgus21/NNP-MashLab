@@ -1,10 +1,12 @@
 package com.potatomeet.app.data.remote
 
+import com.potatomeet.app.data.remote.dto.CandidatesResponse
 import com.potatomeet.app.data.remote.dto.CollectionResponse
 import com.potatomeet.app.data.remote.dto.CreateMeetingRequest
 import com.potatomeet.app.data.remote.dto.MeetingDto
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,5 +66,45 @@ class MeetingDtoContractTest {
         assertEquals(2, dto.slotCounts.first().count)
         assertEquals(true, dto.mySubmitted)
         assertTrue(dto.myAvailable.isEmpty())
+    }
+
+    @Test
+    fun candidates_keepComparisonAndAllowMissingComparison() {
+        val raw =
+            """
+            {
+              "status":"VOTING","revision":2,
+              "aiSummary":"1위가 가장 많이 겹칩니다.",
+              "aiComparison":[{"sortOrder":1,"pros":["저녁"],"cons":["늦음"]}],
+              "votingEndsAt":"2026-12-03T18:00:00+09:00",
+              "serverTime":"2026-12-03T15:45:25+09:00",
+              "excludedSoonCount":1,
+              "candidates":[{
+                "id":"c1",
+                "startsAt":"2026-12-04T19:00:00+09:00",
+                "endsAt":"2026-12-05T01:00:00+09:00",
+                "availableCount":3,
+                "sortOrder":1,
+                "voteCount":2,
+                "memberNicknames":["감자"]
+              }]
+            }
+            """.trimIndent()
+        val dto = json.decodeFromString(CandidatesResponse.serializer(), raw)
+        assertEquals("1위가 가장 많이 겹칩니다.", dto.aiSummary)
+        assertEquals(1, dto.aiComparison?.single()?.sortOrder)
+        assertEquals(listOf("저녁"), dto.aiComparison?.single()?.pros)
+        assertEquals(listOf("늦음"), dto.aiComparison?.single()?.cons)
+        assertEquals("2026-12-03T18:00:00+09:00", dto.votingEndsAt)
+        assertEquals(1, dto.excludedSoonCount)
+
+        val plain =
+            """
+            {"status":"VOTING","revision":2,"aiSummary":"문장","aiComparison":null,"candidates":[]}
+            """.trimIndent()
+        val without = json.decodeFromString(CandidatesResponse.serializer(), plain)
+        assertEquals("문장", without.aiSummary)
+        assertNull(without.aiComparison)
+        assertTrue(without.candidates.isEmpty())
     }
 }
