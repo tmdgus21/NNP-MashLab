@@ -3,137 +3,1660 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Potato Meet</title>
+<title>Potato Meet — 쉽게 맞추는 모임 일정</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: a playful product site, homage to a scroll-driven builder site
-   IDEA a cross-section of a potato field: one seed planted, friends join underground, the best day sprouts
-   PICTURE a scroll-scrubbed canvas film of the field, opened through a giant POTATO letter mask
-   COLOUR yolk yellow fields, soil brown, sprout green as the one accent
-   TYPE Archivo Black display + Noto Sans KR
-   LAYOUT pinned full-bleed film with copy in the sky corner; bands below; phone stacks */
-:root{color-scheme:light;--yolk:#f7cf5c;--skin:#b9803f;--soil:#2a180c;--soil2:#4a2c17;--sprout:#3f9a3c;--leaf:#1f4d24;--paper:#fffaf0;--ink:#24160b}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-h1,h2,h3{margin:0;font-family:"Archivo Black","Noto Sans KR",sans-serif;font-weight:400;line-height:.98;letter-spacing:-.01em;text-wrap:balance}
-nav{position:fixed;top:12px;left:max(3vw,12px);right:max(3vw,12px);z-index:50;display:flex;align-items:center;gap:20px;padding:8px 8px 8px 16px;background:rgba(255,250,240,.92);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
-nav .logo{display:flex;align-items:center;gap:8px;font-family:"Archivo Black",sans-serif;text-decoration:none;font-size:17px}
-nav .links{display:flex;gap:18px;margin-left:auto;font-size:15px}
-nav .links a{text-decoration:none;opacity:.8}
-nav .links a:hover{opacity:1;text-decoration:underline}
-.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--sprout);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
-.cta:hover{background:#2f7f2d}
-.cta:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.stage{position:relative;height:820vh}
-.sticky{position:sticky;top:0;height:100svh;overflow:hidden;background:#8ccbec}
-.sticky canvas,.sticky svg{position:absolute;inset:0;width:100%;height:100%}
-.sticky svg{pointer-events:none}
-.intro{position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 16px;font-weight:700;font-size:clamp(17px,2vw,22px)}
-.intro small{display:block;font-weight:400;font-size:15px;margin-top:6px;opacity:.75}
-.copy{position:absolute;left:max(5vw,16px);top:92px;width:min(600px,86vw)}
-.copy article{position:absolute;top:0;left:0;opacity:0;transition:none}
-.copy h2{font-size:clamp(36px,6.2vw,76px)}
-.copy p{margin:12px 0 0;font-size:17px;max-width:32ch;font-weight:700}
-.meter{position:absolute;right:max(3vw,14px);top:50%;transform:translateY(-50%);display:grid;gap:10px}
-.meter i{display:block;width:6px;height:28px;border-radius:3px;background:rgba(255,255,255,.45)}
-.meter i.on{background:var(--yolk);box-shadow:0 0 0 2px var(--soil)}
-.sample{position:absolute;right:max(3vw,14px);bottom:12px;font-size:13px;color:#fff;opacity:.7}
-.band{padding:clamp(48px,7vw,110px) max(5vw,16px)}
-.lot{background:var(--soil);color:var(--yolk);overflow:hidden;padding-inline:0}
-.row{white-space:nowrap;font-family:"Archivo Black",sans-serif;font-size:clamp(52px,10vw,150px);line-height:1.02;will-change:transform}
-.row.out{color:transparent;-webkit-text-stroke:2px var(--yolk)}
-.row.green{color:#8fd05a}
-.lot p{max-width:640px;margin:36px max(5vw,16px) 0;color:var(--paper);font-size:17px}
-.slice{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;max-width:1240px;margin:auto}
-.slice h2{font-size:clamp(40px,6vw,80px);margin-bottom:14px}
-.fig{position:relative;min-height:440px}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.ctl{display:flex;align-items:center;gap:14px;margin-top:8px;font-weight:700}
-input[type=range]{flex:1;appearance:none;height:44px;background:transparent;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sprout) var(--v,0%),#e7dcc4 var(--v,0%))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--skin);border:3px solid var(--paper);box-shadow:0 0 0 2px var(--skin)}
-input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#e7dcc4}
-input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--sprout)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--skin);border:3px solid var(--paper)}
-.layers{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:6px}
-.layers li{padding:12px 14px;border-radius:12px;border:2px solid transparent;cursor:pointer}
-.layers li.on{border-color:var(--sprout);background:#f2f8e8}
-.layers b{display:block;font-size:17px}
-.layers span{font-size:15px;opacity:.8}
-.stack{font-size:14px;margin-top:16px;opacity:.7}
-.poke{background:var(--leaf);color:var(--paper)}
-.poke .in{max-width:1240px;margin:auto}
-.poke canvas{display:block;width:100%;height:clamp(180px,30vw,380px);cursor:crosshair;touch-action:manipulation}
-.poke .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:24px;margin-top:28px}
-.poke h3{font-size:22px;color:var(--yolk);margin-bottom:6px}
-.poke p{margin:0;opacity:.9}
-.hint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;margin-bottom:8px}
-.count{color:var(--yolk);white-space:nowrap}
-footer{background:var(--yolk);color:var(--soil);padding:clamp(40px,6vw,80px) max(5vw,16px) 28px}
-.big{display:flex;flex-wrap:wrap;column-gap:.25em;font-family:"Archivo Black",sans-serif;font-size:clamp(60px,15.5vw,236px);line-height:.9;user-select:none;margin:20px 0 32px}
-.big span{display:inline-block;will-change:transform;cursor:pointer}
-.word{display:flex}
-.foot{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:24px;font-size:15px}
-.foot h3{font-family:"Noto Sans KR",sans-serif;font-weight:900;font-size:16px;margin-bottom:6px}
-.foot a{display:block;padding:4px 0}
-.fine{margin-top:32px;font-size:13px;opacity:.75}
-@media(max-width:900px){.slice{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}}
-@media(max-width:600px){nav .links{display:none}nav .cta{margin-left:auto}.copy{top:80px}.copy p{font-size:16px}.meter{display:none}.foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.foot>div:first-child{grid-column:1/-1}}
+/* Soft pastel daylight sky, warm soil brown, yolk yellow, and sprout green tokens */
+:root {
+  color-scheme: light;
+  --sky-top: #d8f1ff;
+  --sky-bot: #fff9eb;
+  --grass: #8cd66b;
+  --soil-top: #cf925c;
+  --soil-bot: #8c5a32;
+  --yolk: #ffe073;
+  --skin: #e3a358;
+  --sprout: #49ab47;
+  --sprout-dark: #348733;
+  --leaf: #316e39;
+  --paper: #fffdf9;
+  --warm-bg: #fffaf0;
+  --ink: #2a1b10;
+  --muted: #664d3b;
+  --line: rgba(42, 27, 16, .1);
+  --shadow: 0 12px 30px rgba(42, 27, 16, .06), 0 2px 6px rgba(42, 27, 16, .04);
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 18% 8%, rgba(255, 224, 115, .14), transparent 36%),
+              radial-gradient(circle at 86% 24%, rgba(140, 214, 107, .12), transparent 40%),
+              var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  font-family: "Archivo Black", "Noto Sans KR", sans-serif;
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -.015em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Top scroll progress bar */
+.scroll-progress-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 70;
+  background: rgba(42, 27, 16, .06);
+  pointer-events: none;
+}
+
+.scroll-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--sprout) 0%, var(--yolk) 100%);
+  transition: width .08s linear;
+}
+
+/* Top navigation bar */
+nav {
+  position: fixed;
+  top: 12px;
+  left: max(3vw, 12px);
+  right: max(3vw, 12px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 10px 8px 16px;
+  background: rgba(255, 253, 249, .95);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+nav .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Archivo Black", sans-serif;
+  text-decoration: none;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+nav .links {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+nav .links a {
+  text-decoration: none;
+  opacity: .84;
+  white-space: nowrap;
+}
+
+nav .links a:hover {
+  opacity: 1;
+  color: var(--sprout);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  background: var(--sprout);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  border: 0;
+  cursor: pointer;
+  transition: transform .28s ease, background .28s ease;
+}
+
+.cta:hover {
+  background: var(--sprout-dark);
+  transform: translateY(-1px);
+}
+
+/* Full Interactive Potato Meet App Simulator Modal */
+.app-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(42, 27, 16, .52);
+  backdrop-filter: blur(6px);
+}
+
+.app-modal-backdrop.open {
+  display: flex;
+}
+
+.app-phone-shell {
+  width: min(440px, 100%);
+  height: min(760px, 92svh);
+  max-height: 92svh;
+  display: flex;
+  flex-direction: column;
+  background: #fffcf3;
+  border: 2px solid rgba(42, 27, 16, .16);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(42, 27, 16, .3);
+  overflow: hidden;
+  position: relative;
+}
+
+.app-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fff6de;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.app-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  font-size: 13px;
+  color: #4a3b32;
+}
+
+.app-close-btn {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  color: #333;
+  cursor: pointer;
+}
+
+/* Usage Guide Popup Modal */
+.guide-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(42, 27, 16, .54);
+  backdrop-filter: blur(6px);
+}
+
+.guide-modal-backdrop.open {
+  display: flex;
+}
+
+.guide-modal-shell {
+  width: min(760px, 100%);
+  max-height: 88svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 2px solid rgba(42, 27, 16, .14);
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(42, 27, 16, .28);
+  overflow: hidden;
+}
+
+.guide-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #fff6de;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.guide-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.app-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fffcf3;
+}
+
+.app-card {
+  background: #ffffff;
+  border: 1px solid rgba(42, 27, 16, .08);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 2px 8px rgba(42, 27, 16, .04);
+}
+
+.app-btn {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(42, 27, 16, .12);
+  background: #ffffff;
+  color: #333333;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .24s ease, transform .24s ease;
+}
+
+.app-btn:hover:not(:disabled) {
+  background: #fbf4e4;
+}
+
+.app-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.app-btn.yolk {
+  background: #ffd54f;
+  color: #3c1e1e;
+  border-color: #f4c430;
+}
+
+.app-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  background: #ffffff;
+  color: #000000;
+  font: 13px/1.4 "Noto Sans KR", sans-serif;
+}
+
+.app-input.pill {
+  border-radius: 26px;
+  padding: 12px 16px;
+}
+
+.app-toast {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fff3cd;
+  border: 1px solid #ffe082;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a3b32;
+}
+
+/* Android-style switch toggle */
+.pm-switch {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  transition: background .36s ease;
+  flex-shrink: 0;
+}
+
+.pm-switch.on {
+  background: #ffd54f;
+}
+
+.pm-switch.off {
+  background: #c8d0dc;
+}
+
+.pm-switch:disabled {
+  background: #e2e6ec;
+  cursor: not-allowed;
+}
+
+.pm-switch-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+  transition: transform .36s ease;
+}
+
+.pm-switch.on .pm-switch-knob {
+  transform: translateX(24px);
+}
+
+.pm-switch.off .pm-switch-knob {
+  transform: translateX(0px);
+}
+
+/* Full-screen scroll/click-scrubbed potato field opening stage */
+.stage {
+  position: relative;
+  height: 760vh;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--sky-top);
+  cursor: pointer;
+}
+
+.sticky canvas,
+.sticky svg.mask-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.potato-mascot-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: transparent;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.sticky svg.mask-svg {
+  pointer-events: none;
+  z-index: 8;
+}
+
+/* Clean stage overlay: 2-line borderless black bold English headline + smaller Korean subtitle */
+.copy {
+  position: absolute;
+  left: max(5vw, 18px);
+  top: 84px;
+  width: min(760px, 90vw);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.copy article {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+
+.copy h2 {
+  font-family: "Archivo Black", "Noto Sans KR", sans-serif;
+  font-size: clamp(48px, 7.6vw, 96px);
+  color: #0b0b0b;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -.02em;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+
+.copy .ko-sub {
+  margin: 10px 0 0;
+  font-family: "Noto Sans KR", sans-serif;
+  font-size: clamp(15px, 1.8vw, 20px);
+  font-weight: 800;
+  color: #111111;
+  line-height: 1.3;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
+}
+
+.meter {
+  position: absolute;
+  right: max(3vw, 14px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.meter i {
+  display: block;
+  width: 6px;
+  height: 24px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+}
+
+.meter i.on {
+  background: var(--yolk);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Shared section layout */
+.band {
+  padding: clamp(56px, 7vw, 96px) max(5vw, 18px);
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  color: var(--sprout-dark);
+  background: #edf8ea;
+  border: 1px solid rgba(73, 171, 71, .24);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sec-head h2 {
+  font-size: clamp(28px, 4vw, 44px);
+}
+
+.sec-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Block A: "그동안의 단톡방" KakaoTalk-style chaos showcase */
+.chat-chaos-band {
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7e8 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.mega-heading {
+  font-family: "Archivo Black", "Noto Sans KR", sans-serif;
+  font-size: clamp(36px, 5.4vw, 68px);
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.06;
+  letter-spacing: -.02em;
+  margin-bottom: 10px;
+}
+
+.mega-sub {
+  margin: 0 0 28px;
+  font-size: clamp(15px, 1.6vw, 18px);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.kakaotalk-frame {
+  max-width: 540px;
+  margin: 0 auto;
+  background: #b2c7d9;
+  border-radius: 26px;
+  border: 1px solid rgba(42, 27, 16, .14);
+  box-shadow: 0 18px 42px rgba(42, 27, 16, .1);
+  overflow: hidden;
+}
+
+.kt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(42, 27, 16, .08);
+}
+
+.kt-title {
+  font-weight: 900;
+  font-size: 15px;
+  color: #1f1916;
+}
+
+.kt-sub {
+  font-size: 12px;
+  color: #6b5e56;
+  font-weight: 700;
+}
+
+.kt-badge-mess {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffe3d8;
+  color: #964123;
+}
+
+.kt-messages {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kt-system-note {
+  align-self: center;
+  background: rgba(42, 27, 16, .18);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.kt-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.kt-row.me {
+  justify-content: flex-end;
+}
+
+.kt-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 13px;
+  background: #fffdf9;
+  border: 1px solid rgba(42, 27, 16, .12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #3a2719;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.kt-msg-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 74%;
+}
+
+.kt-sender {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2b3844;
+  padding-left: 2px;
+}
+
+.kt-bubble-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.kt-row.me .kt-bubble-wrap {
+  flex-direction: row-reverse;
+}
+
+.kt-bubble {
+  padding: 10px 13px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.kt-row:not(.me) .kt-bubble {
+  background: #ffffff;
+  color: #1c1917;
+  border-top-left-radius: 4px;
+}
+
+.kt-row.me .kt-bubble {
+  background: #fee500;
+  color: #1e1508;
+  border-top-right-radius: 4px;
+  font-weight: 600;
+}
+
+.kt-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  color: #354756;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.kt-unread {
+  color: #b45309;
+  font-weight: 900;
+}
+
+/* 8-Participant Two-Screen Live Experience (내 불가능 시간 수정 & AI 결과 화면) */
+.eight-live-band {
+  background: linear-gradient(180deg, #fff7e8 0%, #fff8ea 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.pm-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pm-status-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #e6f6e4;
+  color: #246c23;
+  border: 1px solid rgba(73, 171, 71, .28);
+}
+
+.two-screen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.mobile-mock-card {
+  background: #fffcf3;
+  border: 2px solid rgba(42, 27, 16, .14);
+  border-radius: 28px;
+  padding: 18px;
+  box-shadow: 0 18px 44px rgba(42, 27, 16, .09);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mock-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mock-brand {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.mock-brand .pm-dark {
+  color: #4a3b32;
+}
+
+.mock-brand .pm-gold {
+  color: #ff9800;
+}
+
+.mock-seg-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mock-seg-btn {
+  border: 1px solid rgba(42, 27, 16, .1);
+  border-radius: 14px;
+  padding: 8px 6px;
+  background: #f5f0e6;
+  color: #55473d;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.3;
+  transition: background .22s ease, color .22s ease, transform .22s ease;
+}
+
+.mock-seg-btn.active {
+  background: #4a3b32;
+  color: #ffffff;
+  border-color: #4a3b32;
+}
+
+.mock-bulk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mock-bulk-btn {
+  border: 1.5px solid #ffd54f;
+  border-radius: 14px;
+  padding: 8px 10px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #333333;
+  transition: background .22s ease;
+}
+
+.mock-bulk-btn:hover {
+  background: #fff9e2;
+}
+
+.mock-bulk-btn .red-sub {
+  display: block;
+  color: #e53935;
+  margin-top: 2px;
+}
+
+.mock-table-wrap {
+  background: #ffffff;
+  border: 1.5px solid #ffe082;
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.mock-slot-row {
+  display: grid;
+  grid-template-columns: 52px repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.mock-slot-row:last-child {
+  margin-bottom: 0;
+}
+
+.mock-hour-lbl {
+  font-size: 13px;
+  font-weight: 800;
+  color: #4a3b32;
+  text-align: center;
+}
+
+.mock-half-btn {
+  border: 1px solid #e2dfd7;
+  border-radius: 12px;
+  padding: 9px 6px;
+  background: #f6f6f6;
+  color: #333333;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.mock-half-btn.blocked {
+  background: #ffccbc;
+  border-color: #ff8a65;
+  color: #bf360c;
+  font-weight: 800;
+}
+
+.mock-half-meta {
+  font-size: 10px;
+  color: #6d5d52;
+  font-weight: 700;
+}
+
+.mock-half-btn.blocked .mock-half-meta {
+  color: #8d2a0d;
+}
+
+.mock-ai-card {
+  background: #ffffff;
+  border: 1.5px solid #e2dfd7;
+  border-radius: 18px;
+  padding: 14px;
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  transition: border-color .22s ease, box-shadow .22s ease;
+}
+
+.mock-ai-card.selected {
+  border-color: #ffb300;
+  box-shadow: 0 6px 18px rgba(255, 179, 0, .16);
+}
+
+.mock-primary-pill {
+  width: 100%;
+  height: 48px;
+  border-radius: 24px;
+  border: 0;
+  background: #ffd54f;
+  color: #3c1e1e;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: auto;
+  transition: transform .22s ease, background .22s ease;
+}
+
+.mock-primary-pill:hover {
+  background: #ffca28;
+  transform: translateY(-1px);
+}
+
+/* Vertical 1-to-6 how-to-use flow with English/Korean dual-language titles and arrows */
+.help-flow {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.help-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform .32s ease, border-color .32s ease;
+}
+
+.help-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(73, 171, 71, .35);
+}
+
+.help-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.help-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--yolk);
+  font-family: "Archivo Black", sans-serif;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.help-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.help-en {
+  font-family: "Archivo Black", sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: #111111;
+  line-height: 1.15;
+}
+
+.help-ko {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sprout-dark);
+}
+
+.help-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  padding-left: 44px;
+}
+
+.help-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  color: var(--sprout-dark);
+  font-size: 20px;
+  font-weight: 900;
+  user-select: none;
+}
+
+/* Pastel soil marquee band */
+.lot {
+  background: linear-gradient(180deg, #93623b 0%, #7d512e 100%);
+  color: var(--yolk);
+  overflow: hidden;
+  padding-inline: 0;
+}
+
+.row {
+  white-space: nowrap;
+  font-family: "Archivo Black", sans-serif;
+  font-size: clamp(42px, 8.2vw, 118px);
+  line-height: 1.05;
+  will-change: transform;
+}
+
+.row.out {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--yolk);
+}
+
+.row.green {
+  color: #a8e47c;
+}
+
+.lot p {
+  max-width: 660px;
+  margin: 28px max(5vw, 18px) 0;
+  color: #fffdf9;
+  font-size: 16px;
+}
+
+/* Reference 5-layer potato slice explorer */
+.slice {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+
+.slice h2 {
+  font-size: clamp(36px, 5.4vw, 72px);
+  margin-bottom: 12px;
+}
+
+.fig {
+  position: relative;
+  min-height: 440px;
+}
+
+.fig svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ctl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+input[type=range] {
+  flex: 1;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--sprout) var(--v, 55%), #e7dcc4 var(--v, 55%));
+}
+
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--skin);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 2px var(--skin);
+}
+
+input[type=range]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #e7dcc4;
+}
+
+input[type=range]::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sprout);
+}
+
+input[type=range]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--skin);
+  border: 3px solid var(--paper);
+}
+
+.layers {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.layers li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color .22s ease, background .22s ease;
+}
+
+.layers li.on {
+  border-color: var(--sprout);
+  background: #f2f8e8;
+}
+
+.layers b {
+  display: block;
+  font-size: 16px;
+}
+
+.layers span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.slice-detail-card {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(73, 171, 71, .35);
+  background: #fffaf0;
+  box-shadow: var(--shadow);
+  transition: background .28s ease, border-color .28s ease;
+}
+
+.slice-detail-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.slice-detail-card h3 {
+  font-family: "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-top: 8px;
+}
+
+.slice-detail-card p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Reference POKE IT denting canvas section */
+.poke {
+  background: var(--leaf);
+  color: var(--paper);
+}
+
+.poke canvas {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 30vw, 380px);
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.poke .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.poke h3 {
+  font-size: 22px;
+  color: var(--yolk);
+  margin-bottom: 6px;
+}
+
+.poke p {
+  margin: 0;
+  opacity: .92;
+  font-size: 14px;
+}
+
+.hint {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.count {
+  color: var(--yolk);
+  white-space: nowrap;
+}
+
+/* Springy POTATO MEET footer */
+footer {
+  background: linear-gradient(180deg, #ffe37d 0%, var(--yolk) 100%);
+  color: var(--ink);
+  padding: clamp(40px, 6vw, 72px) max(5vw, 18px) 28px;
+}
+
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .25em;
+  font-family: "Archivo Black", sans-serif;
+  font-size: clamp(52px, 13.5vw, 192px);
+  line-height: .92;
+  user-select: none;
+  margin: 18px 0 28px;
+}
+
+.big span {
+  display: inline-block;
+  will-change: transform;
+  cursor: pointer;
+}
+
+.word {
+  display: flex;
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  font-size: 14px;
+}
+
+.foot h3 {
+  font-family: "Noto Sans KR", sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.foot a {
+  display: block;
+  padding: 3px 0;
+}
+
+.fine {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .two-screen-grid,
+  .slice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fig {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 640px) {
+  nav .links {
+    display: none;
+  }
+  nav .cta {
+    margin-left: auto;
+  }
+  .copy {
+    top: 76px;
+  }
+  .meter {
+    display: none;
+  }
+  .kt-msg-col {
+    max-width: 82%;
+  }
+  .foot {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>
+<div class="scroll-progress-wrap" aria-hidden="true">
+  <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+</div>
+
 <nav>
-  <a class="logo" href="#top"><svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M3 12c-1-6 5-10 11-9s10 5 9 10-6 8-12 7S4 17 3 12z" fill="#b9803f"/><circle cx="10" cy="10" r="1.3" fill="#2a180c"/><circle cx="16" cy="9" r="1.3" fill="#2a180c"/><path d="M14 3c0-2 2-3 4-2" stroke="#3f9a3c" stroke-width="2" fill="none"/></svg>Potato Meet</a>
-  <div class="links"><a href="#film">어떻게</a><a href="#slice">기능</a><a href="#poke">단단함</a><a href="#footer">팀</a></div>
-  <a class="cta" href="https://github.com/tmdgus21/NNP-MashLab">GitHub</a>
+  <a class="logo" href="#top">
+    <img class="potato-mascot-badge" id="navMascotImg" alt="Potato Meet 감자 캐릭터">
+    Potato Meet
+  </a>
+  <div class="links">
+    <a href="#top">이야기</a>
+    <a href="#chatChaos">단톡방 비교</a>
+    <a href="#eightScreens">Potato Meet</a>
+    <a href="#guidePopup" id="openGuideBtn">사용법</a>
+  </div>
+  <button type="button" class="cta" id="openAppBtn">바로 체험하기</button>
 </nav>
+
+<!-- Usage Guide Popup Modal (opens when "사용법" is clicked) -->
+<div class="guide-modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+  <div class="guide-modal-shell">
+    <div class="guide-modal-top">
+      <div>
+        <span class="badge" style="margin-bottom:4px">사용 흐름 1 → 6</span>
+        <h2 id="guideModalTitle" style="font-size:clamp(20px,3vw,28px)">한눈에 보는 앱 사용법</h2>
+      </div>
+      <button type="button" class="app-close-btn" id="closeGuideBtn">닫기 ✕</button>
+    </div>
+    <div class="guide-modal-body">
+      <div class="help-flow">
+        <div class="help-card" data-jump-stage="0.16">
+          <div class="help-card-head">
+            <div class="help-step">01</div>
+            <div class="help-title-group">
+              <span class="help-en">Plant a date</span>
+              <span class="help-ko">날짜를 심어요</span>
+            </div>
+          </div>
+          <p>모임 이름과 후보 날짜를 고르고 흙 위에 첫 약속 날짜를 심어 시작해요.</p>
+        </div>
+        <div class="help-arrow" aria-hidden="true">↓</div>
+
+        <div class="help-card" data-jump-stage="0.34">
+          <div class="help-card-head">
+            <div class="help-step">02</div>
+            <div class="help-title-group">
+              <span class="help-en">Gather friends</span>
+              <span class="help-ko">친구들이 모여요</span>
+            </div>
+          </div>
+          <p>초대 링크로 친구들을 모으고 함께 일정을 맞출 멤버들이 한자리에 모여요.</p>
+        </div>
+        <div class="help-arrow" aria-hidden="true">↓</div>
+
+        <div class="help-card" data-jump-stage="0.50">
+          <div class="help-card-head">
+            <div class="help-step">03</div>
+            <div class="help-title-group">
+              <span class="help-en">Paint free time</span>
+              <span class="help-ko">가능 시간을 칠해요</span>
+            </div>
+          </div>
+          <p>30분·60분 단위와 가능/불가 선택으로 내가 되는 시간과 심야 불가 시간을 칠해요.</p>
+        </div>
+        <div class="help-arrow" aria-hidden="true">↓</div>
+
+        <div class="help-card" data-jump-stage="0.68">
+          <div class="help-card-head">
+            <div class="help-step">04</div>
+            <div class="help-title-group">
+              <span class="help-en">Spot overlap</span>
+              <span class="help-ko">겹치는 날을 찾아요</span>
+            </div>
+          </div>
+          <p>노란 스캔 라인이 지나가며 요일별 가능 인원을 세고 금요일·토요일을 환하게 비춰요.</p>
+        </div>
+        <div class="help-arrow" aria-hidden="true">↓</div>
+
+        <div class="help-card" data-jump-stage="0.82">
+          <div class="help-card-head">
+            <div class="help-step">05</div>
+            <div class="help-title-group">
+              <span class="help-en">Vote together</span>
+              <span class="help-ko">같이 투표해요</span>
+            </div>
+          </div>
+          <p>투표가 쌓일 때마다 감자새싹 잎사귀가 커지며 금요일 3명, 토요일 5명 투표 흐름을 보여줘요.</p>
+        </div>
+        <div class="help-arrow" aria-hidden="true">↓</div>
+
+        <div class="help-card" data-jump-open-app="1">
+          <div class="help-card-head">
+            <div class="help-step">06</div>
+            <div class="help-title-group">
+              <span class="help-en">Lock the date</span>
+              <span class="help-ko">약속이 정해져요</span>
+            </div>
+          </div>
+          <p>최종 날짜를 확정하고 캘린더·알림 설정과 함께 모임 일정을 깔끔하게 마무리해요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full Interactive Potato Meet App Simulator Modal -->
+<div class="app-modal-backdrop" id="appModal" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+  <div class="app-phone-shell">
+    <div class="app-modal-top">
+      <div class="app-modal-title" id="appModalTitle">
+        <img class="potato-mascot-badge" id="modalMascotImg" alt="potato meet 로고" style="width:22px;height:22px;border-radius:6px">
+        <span>potato meet 앱 체험</span>
+      </div>
+      <button type="button" class="app-close-btn" id="closeAppBtn">닫기 ✕</button>
+    </div>
+    <div class="app-body" id="appRoot"></div>
+  </div>
+</div>
 
 <section class="stage" id="top">
   <div class="sticky" id="film">
-    <canvas id="cv" aria-label="감자밭 단면: 방장 감자가 심어지고 친구들이 합류해 일정을 채우고, AI가 겹치는 날을 찾아 투표로 확정되는 장면"></canvas>
+    <canvas id="cv" aria-label="감자밭 단면: 산과 지형 아래 흙 속에서 감자들이 일정을 맞추고 좋은 날에 싹이 트는 장면"></canvas>
     <div class="copy" id="copy">
-      <article><h2>Plant a date</h2><p>방장이 날짜 범위를 정해 모임을 심어요.</p></article>
-      <article><h2>One link, five friends</h2><p>공유 링크를 받은 팀원이 하나씩 땅속으로 합류해요.</p></article>
-      <article><h2>Schedules take root</h2><p>각자 되는 날을 칠하면 뿌리처럼 칸이 채워져요.</p></article>
-      <article><h2>The AI digs</h2><p>팀 서버에 올린 Qwen이 가장 많이 겹치는 날을 캐내요.</p></article>
-      <article><h2>Two sprouts, one vote</h2><p>최다 인원 후보가 둘 이상이면 중복 투표, 하나면 바로 확정돼요.</p></article>
-      <article><h2>Now it's a meetup</h2><p>토요일, 다섯 명. 날짜가 정해졌어요.</p></article>
+      <article><h2>Plant<br>a date</h2><div class="ko-sub">날짜를 심어요</div></article>
+      <article><h2>Gather<br>friends</h2><div class="ko-sub">친구들이 모여요</div></article>
+      <article><h2>Paint<br>free time</h2><div class="ko-sub">가능 시간을 칠해요</div></article>
+      <article><h2>Spot<br>overlap</h2><div class="ko-sub">겹치는 날을 찾아요</div></article>
+      <article><h2>Vote<br>together</h2><div class="ko-sub">같이 투표해요</div></article>
+      <article><h2>Lock<br>the date</h2><div class="ko-sub">약속이 정해져요</div></article>
     </div>
     <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="sample">이름·일정·투표 수는 예시예요</div>
-    <svg id="mask" aria-hidden="true"><defs><mask id="m"><rect id="mr" fill="#fff"/><g id="mg"><text id="t1" text-anchor="middle" font-family="Archivo Black" fill="#000">POTATO</text><text id="t2" text-anchor="middle" font-family="Archivo Black" fill="#000">MEET</text></g></mask></defs><rect id="cover" fill="#f7cf5c" mask="url(#m)"/></svg>
-    <div class="intro" id="intro">모임 날짜, 감자들이 알아서 맞춰요<small>스크롤해서 하나 심어 보기 ↓</small></div>
+    <svg class="mask-svg" id="mask" aria-hidden="true">
+      <defs>
+        <mask id="m">
+          <rect id="mr" fill="#fff"/>
+          <g id="mg">
+            <text id="t1" text-anchor="middle" font-family="Archivo Black" fill="#000">POTATO</text>
+            <text id="t2" text-anchor="middle" font-family="Archivo Black" fill="#000">MEET</text>
+          </g>
+        </mask>
+      </defs>
+      <rect id="cover" fill="#ffe073" mask="url(#m)"/>
+    </svg>
   </div>
 </section>
 
-<section class="band lot" id="lot">
-  <div class="row" data-dir="-1">WE PLANT THE DATE / WE PLANT THE DATE / WE PLANT THE DATE / </div>
-  <div class="row out" data-dir="1">WE DIG THE TIMES / WE DIG THE TIMES / WE DIG THE TIMES / </div>
-  <div class="row green" data-dir="-1">WE SERVE THE MEETUP / WE SERVE THE MEETUP / </div>
-  <p>단톡방에서 "언제 돼?"를 스무 번 묻지 않아도 돼요. 방장은 날짜 범위만 정하고, 친구들은 되는 날만 칠하고, 나머지는 Potato Meet이 캐내요.</p>
+<section class="band lot" aria-label="일정 조율 핵심 메시지 1">
+  <div class="row" data-dir="-1">PICK THE DATE / PICK THE DATE / PICK THE DATE /</div>
+  <div class="row out" data-dir="1">FIND THE BEST TIME / FIND THE BEST TIME /</div>
+  <div class="row green" data-dir="-1">CONFIRM TOGETHER / CONFIRM TOGETHER /</div>
+  <p>단톡방에서 "언제 돼?"를 반복하지 않아도 돼요. 가능한 시간만 채우면 모두가 편한 날을 금방 찾을 수 있어요.</p>
 </section>
 
+<!-- BLOCK A: "그동안의 단톡방" KakaoTalk-style group chat friction showcase -->
+<section class="band chat-chaos-band" id="chatChaos" aria-labelledby="chatChaosHeading">
+  <div class="wrap">
+    <h2 class="mega-heading" id="chatChaosHeading">그동안의 단톡방</h2>
+    <p class="mega-sub">일정 잡을 때마다 끝없이 이어지던 대화</p>
+
+    <div class="kakaotalk-frame" role="region" aria-label="단톡방 일정 조율 혼선 예시">
+      <div class="kt-top">
+        <div>
+          <div class="kt-title">주말에 얼굴 보자 모임</div>
+          <div class="kt-sub">단톡방 · 6명</div>
+        </div>
+        <span class="kt-badge-mess">조율 실패 · 미확정</span>
+      </div>
+
+      <div class="kt-messages">
+        <div class="kt-system-note">2026년 11월 28일 · 일정 조율 시작</div>
+
+        <div class="kt-row me">
+          <div class="kt-msg-col">
+            <div class="kt-bubble-wrap">
+              <div class="kt-meta">
+                <span>오후 8:02</span>
+              </div>
+              <div class="kt-bubble">이번 주 다들 언제 시간 돼? 저녁 같이 먹을 사람!</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row">
+          <div class="kt-avatar">민</div>
+          <div class="kt-msg-col">
+            <div class="kt-sender">민지</div>
+            <div class="kt-bubble-wrap">
+              <div class="kt-bubble">난 금요일 저녁 가능! 7시쯤 어때?</div>
+              <div class="kt-meta"><span>오후 8:04</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row">
+          <div class="kt-avatar">도</div>
+          <div class="kt-msg-col">
+            <div class="kt-sender">도윤</div>
+            <div class="kt-bubble-wrap">
+              <div class="kt-bubble">금요일은 야근/알바 ㅠㅠ 토요일 어때?</div>
+              <div class="kt-meta"><span>오후 8:05</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row">
+          <div class="kt-avatar">서</div>
+          <div class="kt-msg-col">
+            <div class="kt-sender">서연</div>
+            <div class="kt-bubble-wrap">
+              <div class="kt-bubble">토요일은 오후 2시~5시만 돼 ㅠ 저녁엔 약속이 있어</div>
+              <div class="kt-meta"><span>오후 8:07</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row">
+          <div class="kt-avatar">하</div>
+          <div class="kt-msg-col">
+            <div class="kt-sender">하준</div>
+            <div class="kt-bubble-wrap">
+              <div class="kt-bubble">나 그때 본가 내려가는데... 일요일 저녁은?</div>
+              <div class="kt-meta"><span>오후 8:09</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row">
+          <div class="kt-avatar">유</div>
+          <div class="kt-msg-col">
+            <div class="kt-sender">유나</div>
+            <div class="kt-bubble-wrap">
+              <div class="kt-bubble">일요일엔 다음 주 준비해야 해서 힘들어 ㅠ 위 스크롤 뭐가 맞는지 모르겠네...</div>
+              <div class="kt-meta"><span>오후 8:12</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-row me">
+          <div class="kt-msg-col">
+            <div class="kt-bubble-wrap">
+              <div class="kt-meta">
+                <span class="kt-unread">3</span>
+                <span>오후 8:15</span>
+              </div>
+              <div class="kt-bubble">아 그냥 나중에 다시 얘기할까...?</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8-Participant Two-Screen Live Experience (내 불가능 시간 수정 & AI 결과 화면) -->
+<section class="band eight-live-band" id="eightScreens" aria-labelledby="eightScreensHeading">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 class="mega-heading" id="eightScreensHeading" style="font-size:clamp(34px,4.8vw,60px);margin-bottom:4px">Potato Meet</h2>
+        <p style="margin:0;font-size:13px;font-weight:700;color:var(--muted)">AI로 쉽게 조율하는 모임약속</p>
+      </div>
+      <div class="pm-pill-row">
+        <button type="button" class="app-btn" id="eightResetBtn">초기화</button>
+        <button type="button" class="cta" id="eightOpenModalBtn">앱 모달 열기</button>
+      </div>
+    </div>
+
+    <div class="two-screen-grid">
+      <!-- Left Screen: 내 불가능 시간 수정 -->
+      <div class="mobile-mock-card" role="region" aria-label="내 불가능 시간 수정 화면">
+        <div class="mock-top-bar">
+          <div class="mock-brand"><span class="pm-dark">potato </span><span class="pm-gold">meet</span></div>
+          <button type="button" id="eightResetDateBtn" style="border:0;background:none;font-size:12px;font-weight:800;color:#ff8f00;cursor:pointer">현재 날짜 초기화</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:18px;color:#222">내 불가능 시간 수정</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap" id="eightDateTabs"></div>
+        </div>
+
+        <div class="mock-seg-grid" id="eightSegGrid"></div>
+
+        <div class="mock-bulk-grid">
+          <button type="button" class="mock-bulk-btn" id="eightBlock8hBtn">
+            <span>현재 8시간</span>
+            <span class="red-sub">전체 불가로 변경</span>
+          </button>
+          <button type="button" class="mock-bulk-btn" id="eightBlockAllDayBtn">
+            <span>하루 전체</span>
+            <span class="red-sub">전체 불가로 변경</span>
+          </button>
+        </div>
+
+        <div class="mock-table-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800">
+            <span id="eightTableTitle">시간표 (08:00 ~ 16:00)</span>
+            <span style="color:#666">□ 가능 <span style="color:#ff7043">■</span> 불가</span>
+          </div>
+          <div style="display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:8px;background:#fffaf0;border:1px solid #ffe082;border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;font-weight:800;color:#4a3b32;margin-bottom:8px">
+            <span>시간</span>
+            <span>00분 ~ 30분</span>
+            <span>30분 ~ 60분</span>
+          </div>
+          <div id="eightSlotRows"></div>
+        </div>
+
+        <button type="button" class="mock-primary-pill" id="eightSaveSlotsBtn">불가능 시간 저장</button>
+      </div>
+
+      <!-- Right Screen: AI 결과 화면 ✨ -->
+      <div class="mobile-mock-card" role="region" aria-label="AI 결과 화면">
+        <div class="mock-top-bar">
+          <div class="mock-brand"><span class="pm-dark">potato </span><span class="pm-gold">meet</span></div>
+          <span class="pm-status-pill" id="eightVoteCountPill">참여 8명</span>
+        </div>
+
+        <div>
+          <strong style="font-size:20px;color:#222">AI 결과 화면 ✨</strong>
+        </div>
+
+        <div style="display:grid;gap:10px" id="eightAiCandidateList"></div>
+
+        <button type="button" class="mock-primary-pill" id="eightConfirmFinalBtn">이 시간으로 최종 확정하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band lot" aria-label="일정 조율 핵심 메시지 2">
+  <div class="row" data-dir="-1">PICK THE DATE / PICK THE DATE / PICK THE DATE /</div>
+  <div class="row out" data-dir="1">FIND THE BEST TIME / FIND THE BEST TIME /</div>
+  <div class="row green" data-dir="-1">CONFIRM TOGETHER / CONFIRM TOGETHER /</div>
+  <p>단톡방에서 "언제 돼?"를 반복하지 않아도 돼요. 가능한 시간만 채우면 모두가 편한 날을 금방 찾을 수 있어요.</p>
+</section>
+
+<!-- Reference 5-layer irregular potato slice explorer -->
 <section class="band" id="slice">
-  <div class="slice">
-    <div>
-      <div class="fig"><svg id="sv" viewBox="0 0 420 470" role="img" aria-label="다섯 겹으로 썬 감자, 각 겹이 앱의 기능"></svg></div>
-      <div class="ctl"><label for="spread">벌리기</label><input id="spread" type="range" min="0" max="100" value="55"></div>
-    </div>
-    <div>
-      <h2>Slice one open</h2>
-      <p>감자 한 알을 다섯 겹으로 썰면 앱 구조가 그대로 보여요. 겹을 눌러 보세요.</p>
-      <ul class="layers" id="layers"></ul>
-      <div class="stack">Kotlin Android · Postgres + Alembic · 팀 SSH 서버의 Qwen</div>
+  <div class="wrap">
+    <div class="slice">
+      <div>
+        <div class="fig"><svg id="sv" viewBox="0 0 420 470" role="img" aria-label="다섯 겹으로 썬 감자, 각 겹이 앱의 기능"></svg></div>
+        <div class="ctl"><label for="spread">벌리기</label><input id="spread" type="range" min="0" max="100" value="55"></div>
+      </div>
+      <div>
+        <h2>Slice one open</h2>
+        <p style="margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600">감자 한 알을 다섯 겹으로 썰면 앱 구조가 그대로 보여요. 겹을 눌러 보세요.</p>
+        <ul class="layers" id="layers"></ul>
+        <div class="slice-detail-card" id="sliceDetailCard" aria-live="polite"></div>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- Reference POKE IT potato-textured wordmark denting/poking canvas -->
 <section class="band poke" id="poke">
-  <div class="in">
+  <div class="wrap">
     <div class="hint"><span>눌러서 찔러 보세요. 잘 안 으깨져요.</span><span class="count" id="count">찌른 횟수 0</span></div>
     <canvas id="pc" aria-label="POKE IT 글자, 누르면 움푹 파여요"></canvas>
     <div class="grid">
@@ -145,240 +1668,2585 @@ footer{background:var(--yolk);color:var(--soil);padding:clamp(40px,6vw,80px) max
 </section>
 
 <footer id="footer">
-  <h2 style="font-size:clamp(28px,3.6vw,44px)">모임 날짜를 고르는 감자들</h2>
-  <div class="big" id="big"><div class="word">POTATO</div><div class="word">MEET</div></div>
-  <div class="foot">
-    <div><h3>Potato Meet</h3>모임을 만들고, 일정을 모으고, AI가 추천한 날을 투표로 확정하는 Android 앱. NNP-MashLab 팀이 만들고 있어요.</div>
-    <div><h3>둘러보기</h3><a href="#film">어떻게 맞춰지나</a><a href="#slice">기능 다섯 겹</a><a href="#poke">보안과 부하 테스트</a></div>
-    <div><h3>코드</h3><a href="https://github.com/tmdgus21/NNP-MashLab">GitHub 저장소</a><span>github.com/tmdgus21/NNP-MashLab</span></div>
+  <div class="wrap">
+    <h2 style="font-size:clamp(26px,3.4vw,42px)">모임 날짜를 고르는 감자들, Potato Meet</h2>
+    <div class="big" id="big"><div class="word">POTATO</div><div class="word">MEET</div></div>
+    <div class="foot">
+      <div><h3>Potato Meet</h3>날짜 고르기부터 시간 맞추기, 투표와 일정 확정까지 도와주는 모임 앱이에요.</div>
+      <div><h3>둘러보기</h3><a href="#top">이야기</a><a href="#chatChaos">단톡방 비교</a><a href="#eightScreens">8명 참여 화면</a><a href="#guidePopup" id="footerGuideBtn">사용법</a><a href="#slice">다섯 겹</a><a href="#poke">찌르기</a></div>
+      <div><h3>안내</h3><span>화면의 이름, 인원, 투표 수는 예시예요.</span><span>글자를 누르거나 마우스를 움직여 보세요.</span></div>
+    </div>
+    <div class="fine">Potato Meet · 쉽고 즐거운 모임 일정 맞추기</div>
   </div>
-  <div class="fine">글자를 건드려 보세요. 화면 속 이름, 일정, 투표 수는 예시예요.</div>
 </footer>
 
 <script>
-{
-const $=s=>document.querySelector(s);
-const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
-const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
-const lerp=(a,b,t)=>a+(b-a)*t;
-const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],t))).join(',')})`};
-let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+(() => {
+  const $ = s => document.querySelector(s);
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => x < .5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const A = hex(a), B = hex(b);
+    return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`;
+  };
 
-const names=['방장','민지','도윤','서연','하준','유나'];
-const days=['월','화','수','목','금','토','일'];
-const avail=[[0,1,0,0,1,1,0],[1,0,0,1,1,1,0],[0,0,1,0,0,0,1],[0,1,0,0,1,1,0],[1,0,0,0,1,1,1],[0,0,1,0,1,1,0]];
-const sums=days.map((_,d)=>avail.reduce((s,r)=>s+r[d],0));
-const top=Math.max(...sums);const best=sums.map((s,d)=>s===top?d:-1).filter(d=>d>=0);
-const stones=Array.from({length:46},()=>({x:rnd(),y:rnd(),r:2+rnd()*7,t:rnd()}));
-const tufts=Array.from({length:90},()=>({x:rnd(),h:5+rnd()*9}));
-const shapes=names.map(()=>Array.from({length:9},()=>.86+rnd()*.24));
-const conf=Array.from({length:60},()=>({x:rnd(),y:rnd(),c:['#f7cf5c','#3f9a3c','#fffaf0','#e86f3c'][Math.floor(rnd()*4)],s:rnd()}));
+  let seed = 23;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
-const cv=$('#cv'),ctx=cv.getContext('2d');
-let W=0,H=0,dpr=1,t=0;
+  /* 1. Live vote & stage pulse state (Friday: 3 votes, Saturday: 5 votes) */
+  let friLiveVotes = 3;
+  let satLiveVotes = 5;
+  let friPulseTime = 0;
+  let satPulseTime = 0;
+  let liveVoteAnimTimer = null;
+  let liveStageRaf = null;
 
-function blob(cx,cy,rx,ry,f){
-  const n=f.length,pts=[];
-  for(let k=0;k<n;k++){const a=k/n*Math.PI*2;pts.push([cx+Math.cos(a)*rx*f[k],cy+Math.sin(a)*ry*f[k]])}
-  ctx.beginPath();
-  const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  let s=m(pts[n-1],pts[0]);ctx.moveTo(s[0],s[1]);
-  for(let k=0;k<n;k++){const p=pts[k],q=m(p,pts[(k+1)%n]);ctx.quadraticCurveTo(p[0],p[1],q[0],q[1])}
-  ctx.closePath();
-}
-function potato(x,y,r,i,a,joy){
-  if(a<=0)return;
-  ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.translate(x,y);const sc=.4+.6*ease(clamp(a));ctx.scale(sc,sc);
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(3,r*.72,r*1.05,r*.22,0,0,7);ctx.fill();
-  blob(0,0,r*1.18,r*.88,shapes[i]);
-  const g=ctx.createRadialGradient(-r*.4,-r*.4,r*.1,0,0,r*1.3);g.addColorStop(0,'#ecc27a');g.addColorStop(1,'#9a6430');ctx.fillStyle=g;ctx.fill();
-  ctx.fillStyle='rgba(90,50,20,.45)';
-  for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(Math.cos(k*1.7+i)*r*.7,Math.sin(k*2.3+i)*r*.5,r*.06,0,7);ctx.fill()}
-  ctx.fillStyle='#2a180c';ctx.beginPath();ctx.arc(-r*.3,-r*.12,r*.1,0,7);ctx.arc(r*.3,-r*.12,r*.1,0,7);ctx.fill();
-  ctx.strokeStyle='#2a180c';ctx.lineWidth=Math.max(1.5,r*.08);ctx.lineCap='round';ctx.beginPath();ctx.arc(0,r*.08,r*(.16+.1*joy),.15*Math.PI,.85*Math.PI);ctx.stroke();
-  if(i===0){ctx.strokeStyle='#3f9a3c';ctx.lineWidth=r*.12;ctx.beginPath();ctx.moveTo(r*.1,-r*.82);ctx.quadraticCurveTo(r*.2,-r*1.3,r*.6,-r*1.35);ctx.stroke()}
-  ctx.restore();
-}
-function sprout(x,base,h,a,lean){
-  if(h<=1)return;
-  ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#3f9a3c';ctx.lineWidth=5;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x,base);ctx.quadraticCurveTo(x+lean,base-h*.5,x,base-h);ctx.stroke();
-  const ls=Math.min(1,h/60)*18;ctx.fillStyle='#4fae46';
-  for(const sd of [-1,1]){ctx.beginPath();ctx.ellipse(x+sd*ls*.9,base-h*.55,ls,ls*.42,sd*-.5,0,7);ctx.fill()}
-  ctx.restore();
-}
-function render(){
-  if(!W)return;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const p=clamp((t-.16)/.84);
-  const hy=H*.42,dusk=clamp((p-.55)/.45);
-  let g=ctx.createLinearGradient(0,0,0,hy);g.addColorStop(0,mix('#8ccbec','#f2a160',dusk*.8));g.addColorStop(1,mix('#d9f0f7','#fde3a7',dusk));
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,hy+2);
-  const sr=Math.min(W,H)*.06;ctx.fillStyle='#fff4c9';ctx.beginPath();ctx.arc(W*.8,hy-H*.24+dusk*H*.12,sr,0,7);ctx.fill();
-  [['#a7c991',.09,26],['#79ad5f',.05,14]].forEach(([c,amp,o],j)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,hy);for(let x=0;x<=W;x+=20)ctx.lineTo(x,hy-o-Math.sin(x/W*6+j*2)*H*amp*.4-H*amp*.3);ctx.lineTo(W,hy);ctx.fill()});
-  g=ctx.createLinearGradient(0,hy,0,H);g.addColorStop(0,'#7a4b28');g.addColorStop(1,'#24140a');ctx.fillStyle=g;ctx.fillRect(0,hy,W,H-hy);
-  ctx.strokeStyle='rgba(0,0,0,.14)';ctx.lineWidth=2;
-  for(let k=1;k<5;k++){const y=hy+(H-hy)*k/5;ctx.beginPath();for(let x=0;x<=W;x+=24)ctx.lineTo(x,y+Math.sin(x/90+k)*6);ctx.stroke()}
-  for(const s of stones){ctx.fillStyle=s.t>.5?'rgba(255,230,190,.12)':'rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(s.x*W,hy+24+s.y*(H-hy-24),s.r*1.4,s.r,0,0,7);ctx.fill()}
-  ctx.fillStyle='#5e9b43';ctx.fillRect(0,hy-2,W,14);
-  ctx.strokeStyle='#4d8a35';ctx.lineWidth=2;
-  for(const u of tufts){const x=u.x*W;ctx.beginPath();ctx.moveTo(x-3,hy);ctx.lineTo(x,hy-u.h);ctx.lineTo(x+3,hy);ctx.stroke()}
-
-  const gx0=clamp(W*.14,64,150),gx1=W-Math.max(28,W*.05),cw=(gx1-gx0)/7;
-  const gy0=hy+46,rh=Math.min(64,(H-gy0-20)/6),pr=Math.min(rh*.36,gx0*.3);
-  const px=gx0*.5,py=i=>gy0+rh*(i+.5);
-  ctx.font=`700 13px "Noto Sans KR",sans-serif`;ctx.textAlign='center';
-
-  const gridA=clamp((p-.3)/.05);
-  for(let i=0;i<6;i++)for(let d=0;d<7;d++){
-    const x=gx0+d*cw+3,y=gy0+i*rh+4,w=cw-6,h=rh-8;
-    if(gridA>0){ctx.strokeStyle=`rgba(255,240,210,${.14*gridA})`;ctx.lineWidth=1;ctx.strokeRect(x,y,w,h)}
-    if(avail[i][d]){const a=clamp((p-(.34+(i*7+d)/42*.17))/.025);
-      if(a>0){ctx.fillStyle=`rgba(143,208,90,${.85*a})`;const k=(1-a)*w*.3;ctx.beginPath();ctx.roundRect(x+k/2,y+k/2,w-k,h-k,6);ctx.fill()}}
+  function startLiveStagePulseLoop() {
+    if (liveStageRaf) cancelAnimationFrame(liveStageRaf);
+    const stepPulse = () => {
+      const now = performance.now();
+      const active = (friPulseTime && now - friPulseTime < 1100) || (satPulseTime && now - satPulseTime < 1100);
+      render();
+      if (active) {
+        liveStageRaf = requestAnimationFrame(stepPulse);
+      } else {
+        liveStageRaf = null;
+      }
+    };
+    liveStageRaf = requestAnimationFrame(stepPulse);
   }
-  const sc=clamp((p-.55)/.15);
-  for(let d=0;d<7;d++){
-    const cx=gx0+(d+.5)*cw,done=sc*7>d+.5;
-    ctx.fillStyle=`rgba(255,250,240,${gridA})`;ctx.fillText(done&&p<.97?`${days[d]} ${sums[d]}`:days[d],cx,hy+34);
+
+  function triggerLiveVoteSequence(onDone) {
+    if (liveVoteAnimTimer) {
+      clearInterval(liveVoteAnimTimer);
+      liveVoteAnimTimer = null;
+    }
+    friLiveVotes = 0;
+    satLiveVotes = 0;
+    friPulseTime = 0;
+    satPulseTime = 0;
+    render();
+
+    const events = [
+      { target: 'fri' },
+      { target: 'sat' },
+      { target: 'fri' },
+      { target: 'sat' },
+      { target: 'fri' },
+      { target: 'sat' },
+      { target: 'sat' },
+      { target: 'sat' }
+    ];
+    let idx = 0;
+
+    liveVoteAnimTimer = setInterval(() => {
+      if (idx >= events.length) {
+        clearInterval(liveVoteAnimTimer);
+        liveVoteAnimTimer = null;
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+      const ev = events[idx++];
+      const now = performance.now();
+      if (ev.target === 'fri') {
+        friLiveVotes = Math.min(3, friLiveVotes + 1);
+        friPulseTime = now;
+      } else {
+        satLiveVotes = Math.min(5, satLiveVotes + 1);
+        satPulseTime = now;
+      }
+      startLiveStagePulseLoop();
+      render();
+    }, 360);
   }
-  if(sc>0&&sc<1){const x=gx0+sc*(gx1-gx0);g=ctx.createLinearGradient(x-40,0,x,0);g.addColorStop(0,'rgba(247,207,92,0)');g.addColorStop(1,'rgba(247,207,92,.5)');ctx.fillStyle=g;ctx.fillRect(x-40,gy0-6,40,rh*6+8);ctx.fillStyle='#f7cf5c';ctx.fillRect(x-2,gy0-6,4,rh*6+8)}
-  const hl=clamp((p-.69)/.03);
-  if(hl>0)for(const d of best){const lose=d!==5?clamp((p-.88)/.06):0;ctx.strokeStyle=`rgba(247,207,92,${hl*(1-lose*.75)})`;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(gx0+d*cw,gy0-6,cw,rh*6+10,8);ctx.stroke()}
 
-  const lp=clamp((p-.13)/.2);
-  if(lp>0){ctx.strokeStyle='rgba(240,215,160,.55)';ctx.lineWidth=2;
-    for(let i=1;i<6;i++){const f=clamp(lp*5-(i-1));if(f<=0)continue;ctx.beginPath();
-      for(let k=0;k<=20*f;k++){const u=k/20,x=px+Math.sin(u*Math.PI)*pr*1.9*(i%2?1:-.6),y=lerp(py(0),py(i),u);k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}}
+  function closeGuidePopup() {
+    const gm = $('#guideModal');
+    if (gm) gm.classList.remove('open');
+  }
 
-  const drop=ease(clamp(p/.11));
-  potato(px,lerp(hy-H*.3,py(0),drop),pr,0,clamp(p/.02+(t>.1?1:0)),p>.9?1:.3);
-  for(let i=1;i<6;i++){const a=clamp((p-(.14+(i-1)*.035))/.04);potato(px,py(i),pr,i,a,p>.9&&avail[i][5]?1:.3)}
-  ctx.fillStyle='rgba(255,250,240,.9)';ctx.textAlign='center';
-  if(p>.12)for(let i=0;i<6;i++){const a=i?clamp((p-(.14+(i-1)*.035))/.04):1;if(a>.6&&rh>44)ctx.fillText(names[i],px,py(i)+pr+13)}
+  function openGuidePopup() {
+    const gm = $('#guideModal');
+    if (gm) gm.classList.add('open');
+  }
 
-  const gp=clamp((p-.72)/.1),vp=clamp((p-.78)/.1),fp=clamp((p-.88)/.08);
-  if(gp>0)best.forEach((d,j)=>{
-    const win=d===5,x=gx0+(d+.5)*cw;
-    const h=ease(gp)*H*.13+(win?ease(vp)*H*.1:0);
-    const fade=win?1:1-fp*.6;
-    sprout(x,hy,h,fade,win?8:-8);
-    const votes=Math.round(ease(vp)*(win?5:3));
-    if(vp>0){ctx.save();ctx.globalAlpha=fade;ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.arc(x+26,hy-h+4,16,0,7);ctx.fill();ctx.fillStyle='#24160b';ctx.font=`900 15px "Noto Sans KR",sans-serif`;ctx.fillText(votes,x+26,hy-h+9);ctx.restore()}
-    if(win&&fp>0){const r=12*ease(fp);ctx.fillStyle='#f6f1ff';for(let k=0;k<5;k++){const a=k/5*Math.PI*2;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*r,hy-h+Math.sin(a)*r,r*.75,r*.5,a,0,7);ctx.fill()}ctx.fillStyle='#f7cf5c';ctx.beginPath();ctx.arc(x,hy-h,r*.45,0,7);ctx.fill()}
+  ['#openGuideBtn', '#footerGuideBtn'].forEach(sel => {
+    const trigger = $(sel);
+    if (trigger) {
+      trigger.addEventListener('click', e => {
+        e.preventDefault();
+        openGuidePopup();
+      });
+    }
   });
-  if(fp>0)for(const c of conf){ctx.fillStyle=c.c;ctx.globalAlpha=fp;ctx.fillRect(c.x*W,(c.y*.8+fp*.15*c.s)*hy,6,10);ctx.globalAlpha=1}
 
-  const arts=[...document.querySelectorAll('#copy article')],cut=[0,.13,.33,.54,.71,.88,1.01];
-  arts.forEach((el,i)=>{const a=cut[i],b=cut[i+1];let o=Math.min(clamp((p-a)/.03+(i===0?1:0)),clamp((b-p)/.03+(i===5?1:0)));if(t<.12)o=0;else if(i===0)o=Math.min(o,clamp((t-.12)/.04));el.style.opacity=o;el.style.transform=`translateY(${(1-o)*16}px)`});
-  const on=cut.findIndex((c,i)=>p>=c&&p<cut[i+1]);
-  document.querySelectorAll('#meter i').forEach((m,i)=>m.classList.toggle('on',i<=on&&t>.12));
+  const closeGuideBtn = $('#closeGuideBtn');
+  if (closeGuideBtn) closeGuideBtn.addEventListener('click', closeGuidePopup);
 
-  const it=clamp(t/.16),s=1+28*(ease(it)**2);
-  $('#mg').setAttribute('transform',`translate(${W/2} ${H*.45}) scale(${s}) translate(${-W/2} ${-H*.45})`);
-  const co=1-clamp((t-.08)/.07);$('#cover').style.opacity=co;$('#intro').style.opacity=1-clamp(t/.05);
-}
-function size(){
-  dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
-  const sv=$('#mask');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  for(const id of ['mr','cover']){$('#'+id).setAttribute('width',W);$('#'+id).setAttribute('height',H)}
-  const fs=Math.min(W*.21,H*.3),t1=$('#t1'),t2=$('#t2');
-  t1.setAttribute('x',W/2);t1.setAttribute('y',H*.45);t1.setAttribute('font-size',fs);t1.setAttribute('textLength',Math.min(W*.9,fs*4.6));t1.setAttribute('lengthAdjust','spacingAndGlyphs');
-  t2.setAttribute('x',W/2);t2.setAttribute('y',H*.45+fs*.62);t2.setAttribute('font-size',fs*.42);
-  render();
-}
-
-const rows=[...document.querySelectorAll('.row')],lot=$('#lot');
-function marquee(){const o=(scrollY-lot.offsetTop+innerHeight)*.35;rows.forEach(r=>{const d=+r.dataset.dir;r.style.transform=`translateX(${d<0?-o:o-r.scrollWidth*.4}px)`})}
-const stage=$('#top');
-let queued=false;
-function onScroll(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const r=stage.getBoundingClientRect();t=clamp(-r.top/(r.height-innerHeight));render();marquee()})}
-addEventListener('scroll',onScroll,{passive:true});
-const ro=new ResizeObserver(()=>{size();drawPoke()});ro.observe(cv);
-
-const layers=[
-  ['껍질 · 로그인 보안','이메일 로그인에 SMTP로 보내는 OTP를 더한 2단계 인증.'],
-  ['모임','날짜 범위를 정해 만들고 링크로 공유. 삭제는 방장만 할 수 있어요.'],
-  ['스케줄','팀원 각자가 되는 날을 입력해요.'],
-  ['AI 조율','팀 서버의 Qwen이 가장 많이 겹치는 날을 찾아 추천해요.'],
-  ['투표 · 확정','후보가 둘 이상이면 중복 투표, 하나면 자동 확정. 인원 상한은 JMeter 부하 테스트로.']];
-let act=0;
-const ul=$('#layers');
-ul.innerHTML=layers.map((l,i)=>`<li tabindex="0" data-i="${i}"><b>${l[0]}</b><span>${l[1]}</span></li>`).join('');
-const sv=$('#sv'),spread=$('#spread');
-const sliceF=layers.map(()=>Array.from({length:10},()=>.93+rnd()*.12));
-function pathOf(cx,cy,rx,ry,f){const n=f.length,P=[];for(let k=0;k<n;k++){const a=k/n*Math.PI*2;P.push([cx+Math.cos(a)*rx*f[k],cy+Math.sin(a)*ry*f[k]])}
-  const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=m(P[n-1],P[0]),d=`M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
-  for(let k=0;k<n;k++){const q=m(P[k],P[(k+1)%n]);d+=`Q${P[k][0].toFixed(1)} ${P[k][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}return d+'Z'}
-function drawSlice(){
-  const v=spread.value/100;spread.style.setProperty('--v',spread.value+'%');
-  const wf=[.72,.95,1,.93,.74],gap=24+v*50,y0=235-2*gap;let out='';
-  out+=`<ellipse cx="214" cy="${y0+4*gap+60}" rx="160" ry="26" fill="rgba(42,24,12,.12)"/>`;
-  for(let i=4;i>=0;i--){
-    const y=y0+i*gap,rx=170*wf[i],ry=52*wf[i],on=i===act,lift=on?-8:0;
-    out+=`<g data-i="${i}" style="cursor:pointer" transform="translate(${on?12:0} ${lift})">`;
-    out+=`<path d="${pathOf(210,y+16,rx,ry,sliceF[i])}" fill="#9a6430"/>`;
-    out+=`<path d="${pathOf(210,y,rx,ry,sliceF[i])}" fill="${i===0?'#c99150':'#f6dc8e'}" stroke="${on?'#3f9a3c':'#b9803f'}" stroke-width="${on?4:2}"/>`;
-    if(i===0)out+=`<circle cx="175" cy="${y-8}" r="4" fill="#7a4b28"/><circle cx="240" cy="${y+10}" r="3.5" fill="#7a4b28"/><circle cx="268" cy="${y-14}" r="3" fill="#7a4b28"/>`;
-    else for(let k=0;k<6;k++)out+=`<circle cx="${210+Math.cos(k*2.1+i)*rx*.55}" cy="${y+Math.sin(k*1.3+i)*ry*.5}" r="2.4" fill="#e9c56b"/>`;
-    out+=`<circle cx="${210-rx-22}" cy="${y+8}" r="15" fill="${on?'#3f9a3c':'#fffaf0'}" stroke="#2a180c" stroke-width="2"/><text x="${210-rx-22}" y="${y+13}" text-anchor="middle" font-family="Archivo Black" font-size="14" fill="${on?'#fff':'#2a180c'}">${i+1}</text></g>`;
+  const guideModal = $('#guideModal');
+  if (guideModal) {
+    guideModal.addEventListener('click', e => {
+      if (e.target === guideModal) closeGuidePopup();
+    });
   }
-  sv.innerHTML=out;
-  ul.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('on',i===act));
-}
-const pick=i=>{act=+i;drawSlice()};
-spread.addEventListener('input',drawSlice);
-ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li)pick(li.dataset.i)});
-ul.addEventListener('keydown',e=>{const li=e.target.closest('li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(li.dataset.i)}});
-ul.addEventListener('mouseover',e=>{const li=e.target.closest('li');if(li&&+li.dataset.i!==act)pick(li.dataset.i)});
-sv.addEventListener('click',e=>{const g=e.target.closest('g');if(g)pick(g.dataset.i)});
-drawSlice();
 
-const pc=$('#pc'),pctx=pc.getContext('2d');const dents=[];let pokes=0;
-const pspots=Array.from({length:70},()=>({x:rnd(),y:rnd(),r:1+rnd()*3}));
-function drawPoke(){
-  const w=pc.clientWidth,h=pc.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!w)return;
-  pc.width=w*r;pc.height=h*r;pctx.setTransform(r,0,0,r,0,0);pctx.clearRect(0,0,w,h);
-  pctx.font='100px "Archivo Black"';const mw=pctx.measureText('POKE IT').width;const fs=Math.min(100*w*.98/mw,h*1.15);
-  pctx.font=`${fs}px "Archivo Black"`;pctx.textAlign='center';pctx.textBaseline='middle';
-  const g=pctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9a35c');g.addColorStop(1,'#9a6430');
-  pctx.fillStyle=g;pctx.fillText('POKE IT',w/2,h*.54);
-  pctx.globalCompositeOperation='source-atop';
-  pctx.fillStyle='rgba(90,50,20,.4)';for(const s of pspots){pctx.beginPath();pctx.arc(s.x*w,s.y*h,s.r,0,7);pctx.fill()}
-  for(const d of dents){
-    let q=pctx.createRadialGradient(d.x-d.r*.25,d.y-d.r*.25,0,d.x,d.y,d.r);q.addColorStop(0,'rgba(50,25,8,.75)');q.addColorStop(.7,'rgba(70,38,14,.45)');q.addColorStop(1,'rgba(70,38,14,0)');
-    pctx.fillStyle=q;pctx.beginPath();pctx.arc(d.x,d.y,d.r,0,7);pctx.fill();
-    pctx.strokeStyle='rgba(255,230,170,.5)';pctx.lineWidth=2;pctx.beginPath();pctx.arc(d.x,d.y,d.r*.9,.1*Math.PI,.7*Math.PI);pctx.stroke();
+  document.querySelectorAll('[data-jump-stage]').forEach(card => {
+    card.addEventListener('click', () => {
+      const targetP = parseFloat(card.dataset.jumpStage || '0.16');
+      closeGuidePopup();
+      window.scrollTo({ top: stage.offsetTop, behavior: 'smooth' });
+      setTimeout(() => {
+        animateToProgress(targetP, 2600);
+        if (targetP >= 0.8) {
+          setTimeout(() => triggerLiveVoteSequence(), 500);
+        }
+      }, 280);
+    });
+  });
+
+  document.querySelectorAll('[data-jump-open-app]').forEach(card => {
+    card.addEventListener('click', () => {
+      closeGuidePopup();
+      pmApp.toast = '';
+      $('#appModal').classList.add('open');
+      renderPmApp();
+    });
+  });
+
+  /* 2. Scroll/Click-synced canvas potato field story with mountains, terrain trees/grass, and Saturday vote spotlight */
+  const names = ['방장', '민지', '도윤', '서연', '하준', '유나'];
+  const days = ['월', '화', '수', '목', '금', '토', '일'];
+  const avail = [
+    [0, 1, 0, 0, 1, 1, 0],
+    [1, 0, 0, 1, 1, 1, 0],
+    [0, 0, 1, 0, 0, 0, 1],
+    [0, 1, 0, 0, 1, 1, 0],
+    [1, 0, 0, 0, 1, 1, 1],
+    [0, 0, 1, 0, 1, 1, 0]
+  ];
+  const sums = days.map((_, d) => avail.reduce((s, r) => s + r[d], 0));
+
+  const pebbles = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), r: 2 + rnd() * 7, ang: (rnd() - .5) * .9, tone: rnd() }));
+  const soilClods = Array.from({ length: 120 }, () => ({ x: rnd(), y: rnd(), w: 2.2 + rnd() * 6.5, h: 1.5 + rnd() * 4.2, dark: rnd() > .38, hi: rnd() > .78 }));
+  const rootStrands = Array.from({ length: 18 }, (_, i) => ({ xFrac: .08 + (i / 17) * .84 + (rnd() - .5) * .03, len: 36 + rnd() * 68, sway: (rnd() - .5) * 34, w: 1.2 + rnd() * 1.4 }));
+  const potatoShapes = names.map(() => Array.from({ length: 9 }, () => .86 + rnd() * .24));
+  const potatoSpeckles = names.map(() => Array.from({ length: 6 }, () => ({
+    ax: (rnd() - .5) * 1.1,
+    ay: (rnd() - .5) * 1.1,
+    sr: 1.4 + rnd() * 1.8
+  })));
+  const conf = Array.from({ length: 60 }, () => ({ x: rnd(), y: rnd(), c: ['#f7cf5c', '#3f9a3c', '#fffaf0', '#e86f3c'][Math.floor(rnd() * 4)], s: rnd() }));
+
+  /* Deterministic trees, grass tufts, and wildflowers planted along the upper hill/field terrain */
+  const fieldTrees = [
+    { xf: .06, scale: .92, kind: 'round', phase: .4 },
+    { xf: .13, scale: .74, kind: 'pine', phase: 1.2 },
+    { xf: .22, scale: 1.04, kind: 'round', phase: 2.1 },
+    { xf: .31, scale: .78, kind: 'round', phase: 2.9 },
+    { xf: .69, scale: .84, kind: 'round', phase: 3.7 },
+    { xf: .79, scale: 1.02, kind: 'round', phase: 4.5 },
+    { xf: .88, scale: .76, kind: 'pine', phase: 5.2 },
+    { xf: .95, scale: .90, kind: 'round', phase: 5.9 }
+  ];
+
+  const fieldGrassTufts = Array.from({ length: 34 }, (_, i) => ({
+    xf: .02 + (i / 33) * .96,
+    h: 10 + (i % 5) * 3.2,
+    blades: 3 + (i % 3),
+    phase: i * .63,
+    flower: i % 5 === 2 ? '#ffe073' : (i % 7 === 4 ? '#ff9eb5' : '')
+  }));
+
+  const saturdaySparkles = [
+    { dx: -.34, dy: .24, r: 4.5, ph: 0.0 },
+    { dx: .35, dy: .34, r: 3.8, ph: 1.3 },
+    { dx: -.28, dy: .58, r: 4.2, ph: 2.4 },
+    { dx: .32, dy: .72, r: 4.8, ph: 3.6 },
+    { dx: -.22, dy: .86, r: 3.5, ph: 4.8 }
+  ];
+
+  const potatoLogoImg = new Image();
+  let potatoImgReady = false;
+  potatoLogoImg.onload = () => {
+    potatoImgReady = true;
+    ['#navMascotImg', '#modalMascotImg'].forEach(sel => {
+      const el = $(sel);
+      if (el) { el.src = potatoLogoImg.src; el.style.display = 'inline-block'; }
+    });
+    render();
+    drawSlice();
+  };
+  potatoLogoImg.onerror = () => {
+    if (!potatoLogoImg.dataset.usedFallback) {
+      potatoLogoImg.dataset.usedFallback = '1';
+      potatoLogoImg.src = buildPotatoMascotDataUrl();
+      return;
+    }
+    potatoImgReady = false;
+    render();
+    drawSlice();
+  };
+
+  function buildPotatoMascotDataUrl() {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+      <path d="M24 128c-6-52 28-100 76-100 50 0 88 40 82 94-5 48-38 80-82 80-46 0-70-24-76-74z" fill="#e5a456" stroke="#9e6328" stroke-width="6"/>
+      <ellipse cx="76" cy="126" rx="9" ry="12" fill="#2b1b10"/>
+      <ellipse cx="128" cy="126" rx="9" ry="12" fill="#2b1b10"/>
+      <circle cx="73" cy="122" r="3" fill="#fff"/>
+      <circle cx="125" cy="122" r="3" fill="#fff"/>
+      <path d="M88 144q14 13 28 0" fill="none" stroke="#2b1b10" stroke-width="5" stroke-linecap="round"/>
+      <path d="M100 52C92 26 70 16 54 24c8 18 24 28 46 28z" fill="#49ab47"/>
+      <path d="M100 52c8-26 30-36 46-28-8 18-24 28-46 28z" fill="#68c95a"/>
+    </svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
-  pctx.globalCompositeOperation='source-over';
-}
-pc.addEventListener('pointerdown',e=>{
-  const b=pc.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,r=Math.min(2,devicePixelRatio||1);
-  const hit=pctx.getImageData(Math.floor(x*r),Math.floor(y*r),1,1).data[3]>0;
-  if(!hit)return;dents.push({x,y,r:14+Math.random()*16});pokes++;$('#count').textContent=`찌른 횟수 ${pokes}`;drawPoke();
-});
 
-const big=$('#big');
-big.querySelectorAll('.word').forEach(w=>{w.innerHTML=[...w.textContent].map(c=>`<span>${c}</span>`).join('')});
-const L=[...big.querySelectorAll('span')].map(el=>({el,y:0,v:0,r:0,w:0}));
-let running=false,lastX=0,lastY=0;
-function step(){
-  let e=0;
-  for(const l of L){l.v+=-.07*l.y;l.v*=.86;l.y+=l.v;l.w+=-.07*l.r;l.w*=.84;l.r+=l.w;e+=Math.abs(l.y)+Math.abs(l.v)+Math.abs(l.r);l.el.style.transform=`translateY(${l.y.toFixed(1)}px) rotate(${l.r.toFixed(1)}deg)`}
-  if(e>.05)requestAnimationFrame(step);else running=false;
-}
-const kick=()=>{if(!running){running=true;requestAnimationFrame(step)}};
-big.addEventListener('pointermove',e=>{
-  const sp=Math.min(40,Math.hypot(e.clientX-lastX,e.clientY-lastY));lastX=e.clientX;lastY=e.clientY;
-  for(const l of L){const b=l.el.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),d=Math.hypot(dx,dy),R=b.width*1.1;
-    if(d<R){const k=1-d/R;l.v-=k*sp*.12;l.w+=(dx>0?-1:1)*k*sp*.08}}
-  kick();
-});
-big.addEventListener('click',e=>{const el=e.target.closest('span');const l=L.find(q=>q.el===el);if(l){l.v-=22;l.w+=(Math.random()-.5)*24;kick()}});
+  potatoLogoImg.src = buildPotatoMascotDataUrl();
 
-document.fonts.ready.then(()=>{size();drawPoke()});
-size();onScroll();
-}
+  function drawRoundedRectPath(c2d, x, y, w, h, rad) {
+    const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+    c2d.beginPath();
+    if (typeof c2d.roundRect === 'function') {
+      c2d.roundRect(x, y, w, h, r);
+    } else {
+      c2d.moveTo(x + r, y);
+      c2d.lineTo(x + w - r, y);
+      c2d.quadraticCurveTo(x + w, y, x + w, y + r);
+      c2d.lineTo(x + w, y + h - r);
+      c2d.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c2d.lineTo(x + r, y + h);
+      c2d.quadraticCurveTo(x, y + h, x, y + h - r);
+      c2d.lineTo(x, y + r);
+      c2d.quadraticCurveTo(x, y, x + r, y);
+      c2d.closePath();
+    }
+  }
+
+  function hillHeightAt(xf, w, hy) {
+    const x = xf * w;
+    const h0 = hy + 12;
+    const h1 = hy - 22;
+    const h2 = hy + 6;
+    const h3 = hy - 24;
+    const h4 = hy + 10;
+    if (x <= w * 0.24) {
+      const u = x / (w * 0.24);
+      const mt = 1 - u;
+      return mt * mt * h0 + 2 * mt * u * h1 + u * u * h2;
+    }
+    if (x <= w * 0.5) {
+      const u = (x - w * 0.24) / (w * 0.26);
+      const mt = 1 - u;
+      return mt * mt * h2 + 2 * mt * u * ((h1 + h2) * 0.5) + u * u * h2;
+    }
+    if (x <= w * 0.76) {
+      const u = (x - w * 0.5) / (w * 0.26);
+      const mt = 1 - u;
+      return mt * mt * h2 + 2 * mt * u * h3 + u * u * h4;
+    }
+    const u = (x - w * 0.76) / Math.max(1, w * 0.24);
+    const mt = 1 - u;
+    return mt * mt * h4 + 2 * mt * u * ((h3 + h4) * 0.5) + u * u * h0;
+  }
+
+  function drawFieldTree(tree, groundY, swayRad) {
+    if (!ctx) return;
+    const x = tree.xf * W;
+    const s = tree.scale;
+    ctx.save();
+    ctx.translate(x, groundY + 1);
+    ctx.scale(s, s);
+
+    /* Trunk */
+    ctx.fillStyle = '#7c4d2b';
+    ctx.beginPath();
+    ctx.roundRect(-4.5, -24, 9, 25, 3);
+    ctx.fill();
+
+    /* Swaying crown */
+    ctx.save();
+    ctx.translate(0, -23);
+    ctx.rotate(swayRad);
+
+    if (tree.kind === 'pine') {
+      const tiers = [
+        { y: -2, w: 22, h: 20, col: '#2f7d3a' },
+        { y: -15, w: 18, h: 18, col: '#3d9946' },
+        { y: -27, w: 13, h: 16, col: '#58b959' }
+      ];
+      for (const tier of tiers) {
+        ctx.fillStyle = tier.col;
+        ctx.beginPath();
+        ctx.moveTo(0, tier.y - tier.h);
+        ctx.lineTo(tier.w, tier.y);
+        ctx.lineTo(-tier.w, tier.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = '#368a3e';
+      ctx.beginPath();
+      ctx.arc(-11, -12, 13, 0, Math.PI * 2);
+      ctx.arc(11, -11, 12.5, 0, Math.PI * 2);
+      ctx.arc(0, -21, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5ec45d';
+      ctx.beginPath();
+      ctx.arc(-4, -24, 10.5, 0, Math.PI * 2);
+      ctx.arc(7, -17, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawFieldGrassTuft(tuft, groundY, swayRad, nowMs) {
+    if (!ctx) return;
+    const x = tuft.xf * W;
+    ctx.save();
+    ctx.translate(x, groundY + 1);
+    ctx.lineCap = 'round';
+
+    for (let b = 0; b < tuft.blades; b++) {
+      const spread = (b - (tuft.blades - 1) / 2) * 5.5;
+      const bh = tuft.h * (b === 1 ? 1.12 : 0.88);
+      const tipX = spread + Math.sin(nowMs * 0.0024 + tuft.phase + b) * 4 + swayRad * 26;
+      const tipY = -bh;
+      ctx.strokeStyle = b === 1 ? '#57b84c' : '#3e963c';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(spread * 0.35, 0);
+      ctx.quadraticCurveTo(spread * 0.7 + tipX * 0.35, -bh * 0.55, tipX, tipY);
+      ctx.stroke();
+
+      if (b === 1 && tuft.flower) {
+        ctx.fillStyle = tuft.flower;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY - 2, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff9800';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY - 2, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawPotato(x, y, r, i, a) {
+    if (a <= 0 || !ctx) return;
+    ctx.save();
+    ctx.globalAlpha = clamp(a);
+
+    if (potatoImgReady && potatoLogoImg.complete && potatoLogoImg.naturalWidth > 0) {
+      const drawW = r * 2.55;
+      const drawH = r * 2.65;
+      ctx.drawImage(potatoLogoImg, x - drawW / 2, y - drawH * 0.56, drawW, drawH);
+    } else {
+      ctx.fillStyle = mix('#e5a456', '#f2bd72', i / 6);
+      ctx.beginPath();
+      const shape = potatoShapes[i];
+      for (let k = 0; k <= 18; k++) {
+        const ang = (k / 18) * Math.PI * 2;
+        const rad = r * shape[k % shape.length] * (1 + .08 * Math.sin(ang * 2 + i));
+        const px = x + Math.cos(ang) * rad * 1.15;
+        const py = y + Math.sin(ang) * rad * .95;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 78, 30, .42)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(110, 62, 20, .34)';
+      for (const sp of potatoSpeckles[i]) {
+        ctx.beginPath();
+        ctx.arc(x + sp.ax * r * .7, y + sp.ay * r * .65, sp.sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSprout(x, baseY, h, alpha, lean, voteCount = 3, pulseAgeMs = 9999, colWidth = 64, skyTopLimit = 84, isSaturday = false, nowMs = 0) {
+    if (!ctx || h <= 1 || alpha <= 0 || voteCount <= 0) return;
+    const popScale = pulseAgeMs < 750
+      ? 1 + 0.16 * Math.sin((pulseAgeMs / 750) * Math.PI)
+      : 1;
+    const satBoostScale = isSaturday ? (1.14 + 0.04 * Math.sin(nowMs * 0.006)) : 1;
+
+    const voteRatio = clamp(voteCount / 5, 0.24, 1.0);
+    const maxAvailH = Math.max(48, (baseY - skyTopLimit) * 0.9);
+    const rawStemH = Math.max(26, h * (0.72 + voteRatio * 0.48) * popScale * satBoostScale);
+    const stemH = Math.min(rawStemH, maxAvailH);
+    const growthMult = clamp((0.6 + voteRatio * 0.62) * popScale * (isSaturday ? 1.12 : 1), 0.52, 1.28);
+    const maxLeafSpan = Math.max(16, Math.min(colWidth * (isSaturday ? 0.72 : 0.62), stemH * 0.44));
+
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha);
+
+    if (isSaturday) {
+      const auraR = Math.max(26, Math.min(colWidth * 0.62, stemH * 0.58));
+      const auraGrad = ctx.createRadialGradient(x, baseY - stemH * 0.52, 4, x, baseY - stemH * 0.52, auraR);
+      auraGrad.addColorStop(0, 'rgba(255, 232, 115, 0.52)');
+      auraGrad.addColorStop(0.55, 'rgba(255, 198, 45, 0.22)');
+      auraGrad.addColorStop(1, 'rgba(255, 198, 45, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(x, baseY - stemH * 0.52, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isSaturday ? '#7a4919' : '#5e3719';
+    ctx.beginPath();
+    ctx.ellipse(x, baseY + 2, Math.min(26, colWidth * 0.44), 7.5 * growthMult, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    const tipX = x + clamp(lean * 0.35, -12, 12);
+    const tipY = Math.max(skyTopLimit + 18, baseY - stemH);
+    const stemGrad = ctx.createLinearGradient(x, baseY, tipX, tipY);
+    stemGrad.addColorStop(0, isSaturday ? '#1f7328' : '#195c24');
+    stemGrad.addColorStop(0.55, isSaturday ? '#2fa338' : '#248232');
+    stemGrad.addColorStop(1, isSaturday ? '#68d448' : '#3ca842');
+    ctx.strokeStyle = stemGrad;
+    ctx.lineWidth = Math.max(5.5, (isSaturday ? 8.2 : 7.2) * growthMult);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, baseY + 1);
+    ctx.quadraticCurveTo(x + clamp(lean * 0.5, -14, 14), baseY - stemH * 0.5, tipX, tipY);
+    ctx.stroke();
+
+    function drawPotatoLeaf(lx, ly, len, wid, angle, cDark, cBright) {
+      const safeLen = Math.min(len, maxLeafSpan);
+      const safeWid = Math.min(wid, safeLen * 0.78);
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(angle);
+
+      const g = ctx.createLinearGradient(0, 0, safeLen, -safeWid * 0.2);
+      g.addColorStop(0, cDark);
+      g.addColorStop(1, cBright);
+
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(safeLen * 0.16, -safeWid * 1.08, safeLen * 0.82, -safeWid * 0.96, safeLen, 0);
+      ctx.bezierCurveTo(safeLen * 0.82, safeWid * 0.96, safeLen * 0.16, safeWid * 1.08, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      if (isSaturday) {
+        ctx.strokeStyle = 'rgba(255, 232, 110, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = isSaturday ? 'rgba(255, 252, 210, 0.94)' : 'rgba(214, 250, 196, 0.84)';
+      ctx.lineWidth = Math.max(1.2, 1.6 * growthMult);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(safeLen * 0.05, 0);
+      ctx.quadraticCurveTo(safeLen * 0.52, -safeWid * 0.05, safeLen * 0.9, 0);
+      ctx.moveTo(safeLen * 0.30, -safeWid * 0.02);
+      ctx.lineTo(safeLen * 0.52, -safeWid * 0.44);
+      ctx.moveTo(safeLen * 0.30, safeWid * 0.02);
+      ctx.lineTo(safeLen * 0.52, safeWid * 0.44);
+      ctx.moveTo(safeLen * 0.56, -safeWid * 0.02);
+      ctx.lineTo(safeLen * 0.74, -safeWid * 0.34);
+      ctx.moveTo(safeLen * 0.56, safeWid * 0.02);
+      ctx.lineTo(safeLen * 0.74, safeWid * 0.34);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    const baseLeafLen = Math.min(maxLeafSpan, Math.max(21, stemH * 0.48) * growthMult);
+    const baseLeafWid = baseLeafLen * 0.78;
+
+    const midY = baseY - stemH * 0.5;
+    const midX = x + clamp(lean * 0.25, -8, 8);
+    drawPotatoLeaf(midX - 1.5, midY, baseLeafLen, baseLeafWid, -Math.PI * 0.82, isSaturday ? '#1f7529' : '#175922', isSaturday ? '#53c944' : '#2f9637');
+    drawPotatoLeaf(midX + 1.5, midY, baseLeafLen, baseLeafWid, -Math.PI * 0.18, isSaturday ? '#1f7529' : '#175922', isSaturday ? '#53c944' : '#2f9637');
+
+    if (voteCount >= 2) {
+      const upY = baseY - stemH * 0.8;
+      const upX = x + clamp(lean * 0.32, -10, 10);
+      const upScale = clamp(0.72 + (voteCount - 2) * 0.12, 0.72, 1.08);
+      drawPotatoLeaf(upX - 1, upY, baseLeafLen * 0.88 * upScale, baseLeafWid * 0.88 * upScale, -Math.PI * 0.88, isSaturday ? '#288f31' : '#1e6e2b', isSaturday ? '#72de50' : '#3cb043');
+      drawPotatoLeaf(upX + 1, upY, baseLeafLen * 0.88 * upScale, baseLeafWid * 0.88 * upScale, -Math.PI * 0.12, isSaturday ? '#288f31' : '#1e6e2b', isSaturday ? '#72de50' : '#3cb043');
+    }
+
+    ctx.fillStyle = isSaturday ? '#ffe066' : '#47b84c';
+    ctx.beginPath();
+    ctx.ellipse(tipX, tipY - 4 * growthMult, (isSaturday ? 6.8 : 5.8) * growthMult, (isSaturday ? 10 : 8.8) * growthMult, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isSaturday) {
+      ctx.strokeStyle = '#ff9800';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      /* Golden star crown above Saturday sprout top */
+      const starY = tipY - 17 * growthMult;
+      ctx.save();
+      ctx.translate(tipX, starY);
+      ctx.fillStyle = '#ffd54f';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const ang = -Math.PI / 2 + (k * Math.PI) / 5;
+        const rad = k % 2 === 0 ? 7.2 : 3.2;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  const cv = $('#cv');
+  const ctx = cv ? cv.getContext('2d') : null;
+  let W = 0, H = 0, dpr = 1, t = 0;
+
+  function render() {
+    if (!ctx || !W || !H) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const p = clamp((t - .16) / .84);
+    const hy = H * .44;
+    const dusk = clamp((p - .55) / .45);
+    const nowMs = performance.now();
+    ctx.clearRect(0, 0, W, H);
+
+    const skyG = ctx.createLinearGradient(0, 0, 0, hy);
+    skyG.addColorStop(0, mix('#cce9fa', '#f3b277', dusk * .7));
+    skyG.addColorStop(1, mix('#fff6df', '#fde4ab', dusk));
+    ctx.fillStyle = skyG;
+    ctx.fillRect(0, 0, W, hy + 24);
+
+    const bedGrad = ctx.createLinearGradient(0, hy + 14, 0, H);
+    bedGrad.addColorStop(0, '#c68a54');
+    bedGrad.addColorStop(.25, '#a86e3e');
+    bedGrad.addColorStop(1, '#754926');
+    ctx.fillStyle = bedGrad;
+    ctx.fillRect(0, hy + 14, W, H - hy - 14);
+
+    for (const clod of soilClods) {
+      ctx.fillStyle = clod.hi
+        ? 'rgba(255, 232, 185, .15)'
+        : (clod.dark ? 'rgba(42, 27, 16, .22)' : 'rgba(255, 244, 214, .11)');
+      ctx.beginPath();
+      ctx.ellipse(clod.x * W, hy + 34 + clod.y * (H - hy - 40), clod.w, clod.h, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const pb of pebbles) {
+      ctx.save();
+      ctx.translate(pb.x * W, hy + 42 + pb.y * (H - hy - 48));
+      ctx.rotate(pb.ang);
+      ctx.fillStyle = pb.tone > .5 ? 'rgba(245, 232, 208, .3)' : 'rgba(65, 42, 24, .28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, pb.r * 1.35, pb.r * .78, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#7da99d';
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 8);
+    ctx.lineTo(W * .16, hy - H * .16);
+    ctx.lineTo(W * .34, hy - H * .08);
+    ctx.lineTo(W * .56, hy - H * .22);
+    ctx.lineTo(W * .78, hy - H * .11);
+    ctx.lineTo(W, hy - H * .17);
+    ctx.lineTo(W, hy + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    /* Plant trees along the upper hill/field terrain above the soil line */
+    const windSway = Math.sin(nowMs * 0.0018) * 0.045;
+    for (const tr of fieldTrees) {
+      const gy = hillHeightAt(tr.xf, W, hy);
+      drawFieldTree(tr, gy, windSway + Math.sin(nowMs * 0.002 + tr.phase) * 0.025);
+    }
+
+    ctx.fillStyle = '#8cd66b';
+    ctx.beginPath();
+    ctx.moveTo(0, hy + 12);
+    ctx.quadraticCurveTo(W * .24, hy - 22, W * .5, hy + 6);
+    ctx.quadraticCurveTo(W * .76, hy - 24, W, hy + 10);
+    ctx.lineTo(W, hy + 18);
+    ctx.lineTo(0, hy + 18);
+    ctx.closePath();
+    ctx.fill();
+
+    /* Plant grass blades & wildflowers along the upper hill/field terrain */
+    for (const gf of fieldGrassTufts) {
+      const gy = hillHeightAt(gf.xf, W, hy);
+      drawFieldGrassTuft(gf, gy, windSway, nowMs);
+    }
+
+    const gx0 = clamp(W * .14, 64, 150);
+    const gx1 = W - Math.max(28, W * .05);
+    const cw = (gx1 - gx0) / 7;
+    const gy0 = hy + 56;
+    const rh = Math.min(64, (H - gy0 - 20) / 6);
+    const pr = Math.min(rh * .36, gx0 * .3);
+    const px = gx0 * .5;
+    const py = i => gy0 + rh * (i + .5);
+
+    ctx.font = '700 13px "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    const gridA = Math.max(clamp((p - .44) / .08), clamp((p - .3) / .05));
+    const sc = clamp((p - .55) / .15);
+
+    for (let i = 0; i < 6; i++) {
+      for (let d = 0; d < 7; d++) {
+        const x = gx0 + d * cw + 3, y = gy0 + i * rh + 4, w = cw - 6, h = rh - 8;
+        if (gridA > 0) {
+          ctx.strokeStyle = `rgba(255, 240, 210, ${.22 * gridA})`;
+          ctx.lineWidth = 1;
+          drawRoundedRectPath(ctx, x, y, w, h, 6);
+          ctx.stroke();
+        }
+        if (avail[i][d]) {
+          const a = Math.max(gridA * .9, clamp((p - (.34 + (i * 7 + d) / 42 * .17)) / .025));
+          if (a > 0) {
+            ctx.fillStyle = `rgba(143, 208, 90, ${.88 * a})`;
+            drawRoundedRectPath(ctx, x, y, w, h, 6);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    const voteSpotlight = clamp((p - .55) / .18);
+
+    for (let d = 0; d < 7; d++) {
+      const cx = gx0 + (d + .5) * cw;
+      const done = sc * 7 > d + .5;
+      if (Math.max(gridA, sc) > 0) {
+        const isFri = d === 4;
+        const isSat = d === 5;
+        const isFriOrSat = isFri || isSat;
+        const scanActive = clamp((p - .48) / .24);
+        const colReach = scanActive * 7;
+        const friSatLit = isFriOrSat && (colReach >= d + .25 || p >= .71);
+        const pulse = friSatLit ? (.5 + .5 * Math.sin(nowMs * .0075 + d * 1.1)) : 0;
+
+        if (friSatLit) {
+          const bx = gx0 + d * cw + 2;
+          const by = hy + 24;
+          const bw = cw - 4;
+          const bh = Math.max(24, gy0 + 6 * rh - (hy + 22));
+          ctx.save();
+          if (isSat) {
+            const satGlowStrength = clamp(0.45 + voteSpotlight * 0.55);
+            const colGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+            colGrad.addColorStop(0, `rgba(255, 224, 102, ${0.26 * satGlowStrength})`);
+            colGrad.addColorStop(0.5, `rgba(255, 206, 66, ${0.14 * satGlowStrength})`);
+            colGrad.addColorStop(1, `rgba(255, 193, 45, ${0.06 * satGlowStrength})`);
+            ctx.fillStyle = colGrad;
+            drawRoundedRectPath(ctx, bx, by, bw, bh, 11);
+            ctx.fill();
+
+            ctx.shadowColor = `rgba(255, 196, 25, ${0.65 + pulse * 0.35})`;
+            ctx.shadowBlur = 16 + pulse * 18 + voteSpotlight * 8;
+            ctx.strokeStyle = `rgba(255, 224, 72, ${0.88 + pulse * 0.12})`;
+            ctx.lineWidth = 3.2 + pulse * 1.3 + voteSpotlight * 0.8;
+            drawRoundedRectPath(ctx, bx, by, bw, bh, 11);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = `rgba(255, 254, 224, ${0.6 + pulse * 0.4})`;
+            ctx.lineWidth = 1.5;
+            drawRoundedRectPath(ctx, bx + 2.5, by + 2.5, Math.max(4, bw - 5), Math.max(4, bh - 5), 9);
+            ctx.stroke();
+
+            /* Golden sparkle highlights around Saturday column during Vote together */
+            if (voteSpotlight > 0.05) {
+              for (const sp of saturdaySparkles) {
+                const twinkle = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(nowMs * 0.008 + sp.ph));
+                const sx = cx + sp.dx * bw;
+                const sy = by + sp.dy * bh;
+                const sr = sp.r * (0.75 + 0.35 * twinkle) * voteSpotlight;
+                ctx.save();
+                ctx.globalAlpha = clamp(twinkle * voteSpotlight);
+                ctx.fillStyle = '#fff59d';
+                ctx.beginPath();
+                ctx.moveTo(sx, sy - sr * 1.4);
+                ctx.quadraticCurveTo(sx, sy, sx + sr * 1.4, sy);
+                ctx.quadraticCurveTo(sx, sy, sx, sy + sr * 1.4);
+                ctx.quadraticCurveTo(sx, sy, sx - sr * 1.4, sy);
+                ctx.quadraticCurveTo(sx, sy, sx, sy - sr * 1.4);
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          } else {
+            ctx.shadowColor = `rgba(255, 214, 64, ${0.38 + pulse * 0.4})`;
+            ctx.shadowBlur = 8 + pulse * 10;
+            ctx.strokeStyle = `rgba(255, 226, 96, ${0.62 + pulse * 0.22})`;
+            ctx.lineWidth = 2.2 + pulse * 0.9;
+            drawRoundedRectPath(ctx, bx, by, bw, bh, 10);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = `rgba(255, 252, 210, ${0.3 + pulse * 0.35})`;
+            ctx.lineWidth = 1.1;
+            drawRoundedRectPath(ctx, bx + 2, by + 2, Math.max(4, bw - 4), Math.max(4, bh - 4), 8);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const displayNum = d === 4 ? friLiveVotes : (d === 5 ? satLiveVotes : sums[d]);
+        if (done && p < .97) {
+          ctx.font = isSat ? '900 14px "Noto Sans KR", sans-serif' : '700 13px "Noto Sans KR", sans-serif';
+          ctx.fillStyle = isSat ? '#ffe57f' : 'rgba(255, 250, 240, .92)';
+          ctx.fillText(days[d], cx - 10, hy + 42);
+
+          ctx.font = isSat ? '900 23px "Archivo Black", "Noto Sans KR", sans-serif' : '900 20px "Archivo Black", "Noto Sans KR", sans-serif';
+          ctx.fillStyle = isSat ? '#fff9c4' : '#ffffff';
+          ctx.fillText(`${displayNum}`, cx + 12, hy + 42);
+        } else {
+          ctx.font = isSat ? '900 14px "Noto Sans KR", sans-serif' : '700 13px "Noto Sans KR", sans-serif';
+          ctx.fillStyle = isSat ? '#ffe57f' : 'rgba(255, 250, 240, .92)';
+          ctx.fillText(days[d], cx, hy + 42);
+        }
+        ctx.restore();
+      }
+    }
+
+    const scanPhase = clamp((p - .48) / .24);
+    if (scanPhase > 0 && scanPhase < 1) {
+      const scanX = lerp(gx0, gx1, ease(scanPhase));
+      const topY = hy + 20;
+      const botY = gy0 + 6 * rh;
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(scanX - 24, 0, scanX + 24, 0);
+      beamGrad.addColorStop(0, 'rgba(255, 224, 115, 0)');
+      beamGrad.addColorStop(.5, 'rgba(255, 224, 115, .36)');
+      beamGrad.addColorStop(1, 'rgba(255, 224, 115, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(scanX - 24, topY, 48, botY - topY);
+
+      ctx.strokeStyle = '#ffe073';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(scanX, topY);
+      ctx.lineTo(scanX, botY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffe073';
+      ctx.beginPath();
+      ctx.arc(scanX, topY, 5.5, 0, Math.PI * 2);
+      ctx.arc(scanX, botY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (let i = 0; i < 6; i++) {
+      const pAlpha = i === 0 ? clamp(p / .02 + (t > .1 ? 1 : 0)) : clamp((p - (.14 + (i - 1) * .035)) / .04);
+      if (pAlpha > 0) {
+        const strand = rootStrands[i * 3];
+        const rx = px;
+        const ry = py(i) + pr * .72;
+        ctx.save();
+        ctx.globalAlpha = clamp(pAlpha) * .55;
+        ctx.strokeStyle = '#e8cfa6';
+        ctx.lineWidth = strand.w;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.quadraticCurveTo(rx + strand.sway * .5, ry + strand.len * .45, rx + strand.sway, ry + strand.len * .8);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    const drop = ease(clamp(p / .11));
+    drawPotato(px, lerp(hy - H * .3, py(0), drop), pr, 0, clamp(p / .02 + (t > .1 ? 1 : 0)));
+    for (let i = 1; i < 6; i++) {
+      drawPotato(px, py(i), pr, i, clamp((p - (.14 + (i - 1) * .035)) / .04));
+    }
+
+    const gp = clamp((p - .72) / .1), vp = clamp((p - .78) / .1), fp = clamp((p - .88) / .08);
+    if (gp > 0) {
+      const friPulseAge = friPulseTime ? (nowMs - friPulseTime) : 9999;
+      const satPulseAge = satPulseTime ? (nowMs - satPulseTime) : 9999;
+      const safeSkyTop = Math.max(96, H * 0.14);
+      const maxSproutH = Math.max(52, Math.min(H * 0.25, hy - safeSkyTop));
+      [4, 5].forEach(d => {
+        const win = d === 5;
+        const x = clamp(gx0 + (d + .5) * cw, cw * 0.65, W - cw * 0.65);
+        const voteCntForCol = d === 4 ? friLiveVotes : satLiveVotes;
+        const pulseAgeForCol = d === 4 ? friPulseAge : satPulseAge;
+        const baseH = Math.min(maxSproutH, ease(gp) * H * .145 + (win ? ease(vp) * H * .095 : 0));
+        drawSprout(x, hy + 6, baseH, win ? 1 : 1 - fp * .45, win ? 8 : -8, voteCntForCol, pulseAgeForCol, cw, safeSkyTop, win, nowMs);
+      });
+    }
+    if (fp > 0) {
+      for (const c of conf) {
+        ctx.fillStyle = c.c; ctx.globalAlpha = fp;
+        ctx.fillRect(c.x * W, (c.y * .8 + fp * .15 * c.s) * hy, 6, 10);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const arts = [...document.querySelectorAll('#copy article')];
+    const cuts = [0, .13, .33, .54, .71, .88, 1.01];
+    arts.forEach((el, i) => {
+      const a = cuts[i], b = cuts[i + 1];
+      let o = Math.min(clamp((p - a) / .03 + (i === 0 ? 1 : 0)), clamp((b - p) / .03 + (i === 5 ? 1 : 0)));
+      if (t < .12) o = 0;
+      else if (i === 0) o = Math.min(o, clamp((t - .12) / .04));
+      el.style.opacity = o;
+      el.style.transform = `translateY(${((1 - o) * 16).toFixed(1)}px)`;
+    });
+
+    const activeIdx = cuts.findIndex((c, i) => p >= c && p < cuts[i + 1]);
+    document.querySelectorAll('#meter i').forEach((m, i) => m.classList.toggle('on', i <= activeIdx && t > .12));
+
+    const it = clamp(t / .16);
+    const s = 1 + 28 * (ease(it) ** 2);
+    const mgEl = $('#mg');
+    if (mgEl) mgEl.setAttribute('transform', `translate(${W / 2} ${H * .45}) scale(${s}) translate(${-W / 2} ${-H * .45})`);
+    const coverEl = $('#cover');
+    if (coverEl) coverEl.style.opacity = 1 - clamp((t - .08) / .07);
+  }
+
+  function size() {
+    if (!cv) return;
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.clientWidth || innerWidth;
+    H = cv.clientHeight || innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const maskSvg = $('#mask');
+    if (maskSvg) maskSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    for (const id of ['mr', 'cover']) {
+      const el = $('#' + id);
+      if (el) { el.setAttribute('width', W); el.setAttribute('height', H); }
+    }
+    const fs = Math.min(W * .21, H * .3);
+    const t1 = $('#t1'), t2 = $('#t2');
+    if (t1) {
+      t1.setAttribute('x', W / 2); t1.setAttribute('y', H * .45); t1.setAttribute('font-size', fs);
+      t1.setAttribute('textLength', Math.min(W * .9, fs * 4.6)); t1.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    if (t2) {
+      t2.setAttribute('x', W / 2); t2.setAttribute('y', H * .45 + fs * .62); t2.setAttribute('font-size', fs * .42);
+    }
+    render();
+  }
+
+  const rows = [...document.querySelectorAll('.row')];
+  const lotSections = [...document.querySelectorAll('.lot')];
+  function marquee() {
+    if (!lotSections.length) return;
+    const activeLot = lotSections.find(sec => {
+      const rect = sec.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    }) || lotSections[0];
+    const o = (scrollY - activeLot.offsetTop + innerHeight) * .25;
+    rows.forEach(r => {
+      const dir = +r.dataset.dir;
+      r.style.transform = `translateX(${dir < 0 ? -o : o - r.scrollWidth * .25}px)`;
+    });
+  }
+
+  const stage = $('#top');
+  const progressBar = $('#scrollProgressBar');
+  let ticking = false;
+  let clickStepIdx = 0;
+  let autoStepTimer = null;
+
+  const clickTargets = [0.16, 0.34, 0.50, 0.68, 0.82, 0.96];
+
+  function animateToProgress(targetP, durationMs) {
+    if (!stage) return;
+    if (autoStepTimer) {
+      cancelAnimationFrame(autoStepTimer);
+      autoStepTimer = null;
+    }
+    const maxScroll = Math.max(1, stage.offsetHeight - innerHeight);
+    const startP = t;
+    const startTime = performance.now();
+
+    function frame(now) {
+      const raw = clamp((now - startTime) / durationMs);
+      const eased = ease(raw);
+      const nextP = lerp(startP, targetP, eased);
+      window.scrollTo(0, stage.offsetTop + maxScroll * nextP);
+      if (raw < 1) {
+        autoStepTimer = requestAnimationFrame(frame);
+      } else {
+        autoStepTimer = null;
+      }
+    }
+    autoStepTimer = requestAnimationFrame(frame);
+  }
+
+  function advanceByClick() {
+    if (clickStepIdx >= clickTargets.length) {
+      clickStepIdx = 0;
+      animateToProgress(0, 2400);
+      return;
+    }
+    const targetP = clickTargets[clickStepIdx];
+    const isInitialZoom = clickStepIdx === 0 && t < 0.14;
+    const isStageFourOrFive = clickStepIdx === 3 || clickStepIdx === 4;
+    clickStepIdx += 1;
+    animateToProgress(targetP, isInitialZoom ? 1500 : 3200);
+    if (isStageFourOrFive) {
+      startLiveStagePulseLoop();
+    }
+  }
+
+  const filmEl = $('#film');
+  if (filmEl) {
+    filmEl.addEventListener('click', e => {
+      if (e.target.closest('a, button')) return;
+      advanceByClick();
+    });
+  }
+
+  function onScroll() {
+    if (!stage || ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const maxS = Math.max(1, stage.offsetHeight - innerHeight);
+      t = clamp((scrollY - stage.offsetTop) / maxS);
+      render();
+      marquee();
+      const docMax = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      if (progressBar) progressBar.style.width = `${(clamp(scrollY / docMax) * 100).toFixed(1)}%`;
+      ticking = false;
+    });
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { size(); drawPoke(); });
+
+  /* 3. Reference 5-layer irregular potato slice explorer */
+  const layers = [
+    [
+      '껍질 · 로그인 보안',
+      '이메일 로그인에 SMTP로 보내는 OTP를 더한 2단계 인증.',
+      '#c99150',
+      '1단계 · 보안 껍질'
+    ],
+    [
+      '모임',
+      '날짜 범위를 정해 만들고 링크로 공유. 삭제는 방장만 할 수 있어요.',
+      '#f6dc8e',
+      '2단계 · 모임 생성 & 공유'
+    ],
+    [
+      '스케줄',
+      '팀원 각자가 되는 날을 입력해요.',
+      '#f6dc8e',
+      '3단계 · 멤버 일정 입력'
+    ],
+    [
+      'AI 조율',
+      '팀 서버의 Qwen이 가장 많이 겹치는 날을 찾아 추천해요.',
+      '#f6dc8e',
+      '4단계 · Qwen 일정 매칭'
+    ],
+    [
+      '투표 · 확정',
+      '후보가 둘 이상이면 중복 투표, 하나면 자동 확정. 인원 상한은 JMeter 부하 테스트로.',
+      '#f6dc8e',
+      '5단계 · 투표 & 최종 확정'
+    ]
+  ];
+  let act = 0;
+  const ul = $('#layers');
+  ul.innerHTML = layers.map((l, i) => `<li tabindex="0" data-i="${i}"><b>${l[0]}</b><span>${l[1]}</span></li>`).join('');
+  const sv = $('#sv'), spread = $('#spread'), detailCard = $('#sliceDetailCard');
+  const sliceF = layers.map(() => Array.from({ length: 10 }, () => .93 + rnd() * .12));
+
+  function pathOf(cx, cy, rx, ry, f) {
+    const n = f.length, P = [];
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2;
+      P.push([cx + Math.cos(a) * rx * f[k], cy + Math.sin(a) * ry * f[k]]);
+    }
+    const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let s = m(P[n - 1], P[0]), d = `M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
+    for (let k = 0; k < n; k++) {
+      const q = m(P[k], P[(k + 1) % n]);
+      d += `Q${P[k][0].toFixed(1)} ${P[k][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    }
+    return d + 'Z';
+  }
+
+  function renderSliceDetail() {
+    if (!detailCard) return;
+    const [name, desc, fillCol, stepTag] = layers[act] || layers[0];
+    detailCard.style.borderColor = act === 0 ? '#b9803f' : '#3f9a3c';
+    detailCard.innerHTML = `<span class="slice-detail-badge" style="background:${fillCol};color:#24160b">${stepTag}</span>
+      <h3>${name}</h3>
+      <p>${desc}</p>`;
+  }
+
+  function drawSlice() {
+    if (!sv || !spread) return;
+    const v = spread.value / 100;
+    spread.style.setProperty('--v', spread.value + '%');
+    const wf = [.72, .95, 1, .93, .74], gap = 24 + v * 50, y0 = 235 - 2 * gap;
+    let out = '';
+    out += `<ellipse cx="214" cy="${y0 + 4 * gap + 60}" rx="160" ry="26" fill="rgba(42,24,12,.12)"/>`;
+    for (let i = 4; i >= 0; i--) {
+      const y = y0 + i * gap, rx = 170 * wf[i], ry = 52 * wf[i], on = i === act, lift = on ? -8 : 0;
+      out += `<g data-i="${i}" style="cursor:pointer" transform="translate(${on ? 12 : 0} ${lift})">`;
+      out += `<path d="${pathOf(210, y + 16, rx, ry, sliceF[i])}" fill="#9a6430"/>`;
+      out += `<path d="${pathOf(210, y, rx, ry, sliceF[i])}" fill="${i === 0 ? '#c99150' : '#f6dc8e'}" stroke="${on ? '#3f9a3c' : '#b9803f'}" stroke-width="${on ? 4 : 2}"/>`;
+      if (i === 0) {
+        out += `<circle cx="175" cy="${y - 8}" r="4" fill="#7a4b28"/><circle cx="240" cy="${y + 10}" r="3.5" fill="#7a4b28"/><circle cx="268" cy="${y - 14}" r="3" fill="#7a4b28"/>`;
+      } else {
+        for (let k = 0; k < 6; k++) {
+          out += `<circle cx="${210 + Math.cos(k * 2.1 + i) * rx * .55}" cy="${y + Math.sin(k * 1.3 + i) * ry * .5}" r="2.4" fill="#e9c56b"/>`;
+        }
+      }
+      out += `<circle cx="${210 - rx - 22}" cy="${y + 8}" r="15" fill="${on ? '#3f9a3c' : '#fffaf0'}" stroke="#2a180c" stroke-width="2"/><text x="${210 - rx - 22}" y="${y + 13}" text-anchor="middle" font-family="Archivo Black" font-size="14" fill="${on ? '#fff' : '#2a180c'}">${i + 1}</text></g>`;
+    }
+    sv.innerHTML = out;
+    ul.querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i === act));
+    renderSliceDetail();
+  }
+
+  const pick = i => { act = +i; drawSlice(); };
+  spread.addEventListener('input', drawSlice);
+  ul.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick(li.dataset.i); });
+  ul.addEventListener('keydown', e => { const li = e.target.closest('li'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(li.dataset.i); } });
+  ul.addEventListener('mouseover', e => { const li = e.target.closest('li'); if (li && +li.dataset.i !== act) pick(li.dataset.i); });
+  sv.addEventListener('click', e => { const g = e.target.closest('g[data-i]'); if (g) pick(g.dataset.i); });
+  drawSlice();
+
+  /* 4. Reference POKE IT potato-textured wordmark denting/poking canvas */
+  const pc = $('#pc'), pctx = pc.getContext('2d');
+  const dents = [];
+  let pokes = 0;
+  const pspots = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: 1 + rnd() * 3 }));
+
+  function drawPoke() {
+    if (!pc || !pctx) return;
+    const w = pc.clientWidth, h = pc.clientHeight, r = Math.min(2, devicePixelRatio || 1);
+    if (!w || !h) return;
+    pc.width = w * r; pc.height = h * r;
+    pctx.setTransform(r, 0, 0, r, 0, 0);
+    pctx.clearRect(0, 0, w, h);
+
+    pctx.font = '100px "Archivo Black"';
+    const mw = pctx.measureText('POKE IT').width || 1;
+    const fs = Math.min(100 * w * .98 / mw, h * 1.15);
+    pctx.font = `${fs}px "Archivo Black"`;
+    pctx.textAlign = 'center';
+    pctx.textBaseline = 'middle';
+
+    const g = pctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#d9a35c');
+    g.addColorStop(1, '#9a6430');
+    pctx.fillStyle = g;
+    pctx.fillText('POKE IT', w / 2, h * .54);
+
+    pctx.globalCompositeOperation = 'source-atop';
+    pctx.fillStyle = 'rgba(90,50,20,.4)';
+    for (const s of pspots) {
+      pctx.beginPath();
+      pctx.arc(s.x * w, s.y * h, s.r, 0, 7);
+      pctx.fill();
+    }
+    for (const d of dents) {
+      const q = pctx.createRadialGradient(d.x - d.r * .25, d.y - d.r * .25, 0, d.x, d.y, d.r);
+      q.addColorStop(0, 'rgba(50,25,8,.75)');
+      q.addColorStop(.7, 'rgba(70,38,14,.45)');
+      q.addColorStop(1, 'rgba(70,38,14,0)');
+      pctx.fillStyle = q;
+      pctx.beginPath();
+      pctx.arc(d.x, d.y, d.r, 0, 7);
+      pctx.fill();
+
+      pctx.strokeStyle = 'rgba(255,230,170,.5)';
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.arc(d.x, d.y, d.r * .9, .1 * Math.PI, .7 * Math.PI);
+      pctx.stroke();
+    }
+    pctx.globalCompositeOperation = 'source-over';
+  }
+
+  pc.addEventListener('pointerdown', e => {
+    const b = pc.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, r = Math.min(2, devicePixelRatio || 1);
+    const hit = pctx.getImageData(Math.floor(x * r), Math.floor(y * r), 1, 1).data[3] > 0;
+    if (!hit) return;
+    dents.push({ x, y, r: 14 + Math.random() * 16 });
+    pokes++;
+    $('#count').textContent = `찌른 횟수 ${pokes}`;
+    drawPoke();
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const pokeRo = new ResizeObserver(() => {
+      size();
+      drawPoke();
+    });
+    pokeRo.observe(pc);
+  }
+
+  /* 5. Bouncy springy POTATO MEET footer letters */
+  const big = $('#big');
+  big.querySelectorAll('.word').forEach(w => {
+    w.innerHTML = [...w.textContent].map(c => `<span>${c}</span>`).join('');
+  });
+  const L = [...big.querySelectorAll('span')].map(el => ({ el, y: 0, v: 0, r: 0, w: 0 }));
+  let running = false, lastX = 0, lastY = 0;
+
+  function stepSpring() {
+    let energy = 0;
+    for (const l of L) {
+      l.v += -.07 * l.y; l.v *= .86; l.y += l.v;
+      l.w += -.07 * l.r; l.w *= .84; l.r += l.w;
+      energy += Math.abs(l.y) + Math.abs(l.v) + Math.abs(l.r);
+      l.el.style.transform = `translateY(${l.y.toFixed(1)}px) rotate(${l.r.toFixed(1)}deg)`;
+    }
+    if (energy > .05) requestAnimationFrame(stepSpring);
+    else running = false;
+  }
+
+  const kickSpring = () => {
+    if (!running) {
+      running = true;
+      requestAnimationFrame(stepSpring);
+    }
+  };
+
+  big.addEventListener('pointermove', e => {
+    const sp = Math.min(40, Math.hypot(e.clientX - lastX, e.clientY - lastY));
+    lastX = e.clientX; lastY = e.clientY;
+    for (const l of L) {
+      const b = l.el.getBoundingClientRect();
+      const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
+      const d = Math.hypot(dx, dy), R = b.width * 1.1;
+      if (d < R) {
+        const k = 1 - d / R;
+        l.v -= k * sp * .12;
+        l.w += (dx > 0 ? -1 : 1) * k * sp * .08;
+      }
+    }
+    kickSpring();
+  });
+
+  big.addEventListener('click', e => {
+    const el = e.target.closest('span');
+    const l = L.find(q => q.el === el);
+    if (l) {
+      l.v -= 22;
+      l.w += (Math.random() - .5) * 24;
+      kickSpring();
+    }
+  });
+
+  /* 6. Shared helper for parsing month/day from candidate labels */
+  function parseMonthDayFromTimeStr(timeStr) {
+    if (!timeStr) return null;
+    const trimmed = timeStr.trim();
+    const dotIdx = trimmed.indexOf('.');
+    if (dotIdx <= 0) return null;
+    const month = parseInt(trimmed.slice(0, dotIdx), 10);
+    const afterDot = trimmed.slice(dotIdx + 1);
+    const dayMatch = afterDot.match(/^\d+/);
+    if (!month || !dayMatch) return null;
+    return [month, parseInt(dayMatch[0], 10)];
+  }
+
+  /* 7. 8-Participant Two-Screen Live State */
+  const EIGHT_PARTICIPANTS = ['관리자', '민지', '도윤', '서연', '하준', '유나', '지우', '태현'];
+  const EIGHT_DATES = ['12.29(화)', '12.30(수)', '12.31(목)'];
+  const EIGHT_SEGMENTS = [
+    { idx: 0, tag: '1/3 구간', range: '00:00 ~ 08:00', startH: 0, endH: 8 },
+    { idx: 1, tag: '2/3 구간', range: '08:00 ~ 16:00', startH: 8, endH: 16 },
+    { idx: 2, tag: '3/3 구간', range: '16:00 ~ 24:00', startH: 16, endH: 24 }
+  ];
+
+  const eightState = {
+    activeDate: '12.29(화)',
+    segIdx: 1,
+    blockedBySlot: {
+      '12.29(화)|8|0': ['하준'],
+      '12.29(화)|8|30': ['하준', '유나'],
+      '12.29(화)|9|0': ['유나'],
+      '12.29(화)|10|30': ['도윤'],
+      '12.29(화)|11|0': ['서연', '지우'],
+      '12.29(화)|12|0': ['태현'],
+      '12.29(화)|19|0': ['하준', '유나'],
+      '12.29(화)|19|30': ['하준', '유나'],
+      '12.30(수)|18|30': ['도윤'],
+      '12.31(목)|20|0': ['서연', '태현']
+    },
+    selectedCandidateId: 0,
+    candidates: [
+      { id: 0, rankLabel: '1위 (최적 추천)', timeStr: '12.29(화) 19:00 ~ 20:30', availableCount: 6, totalCount: 8, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
+      { id: 1, rankLabel: '2위', timeStr: '12.30(수) 18:30 ~ 20:00', availableCount: 7, totalCount: 8, voterNames: ['도윤', '하준'] },
+      { id: 2, rankLabel: '3위', timeStr: '12.31(목) 20:00 ~ 21:30', availableCount: 6, totalCount: 8, voterNames: ['유나'] }
+    ],
+    confirmedText: ''
+  };
+
+  function getEightSlotKey(dateStr, hour, min) {
+    return `${dateStr}|${hour}|${min}`;
+  }
+
+  function getEightBlockedNames(dateStr, hour, min) {
+    return eightState.blockedBySlot[getEightSlotKey(dateStr, hour, min)] || [];
+  }
+
+  function syncEightCandidatesFromSlots() {
+    eightState.candidates = eightState.candidates.map(cand => {
+      const mDay = parseMonthDayFromTimeStr(cand.timeStr);
+      let dTag = EIGHT_DATES[cand.id] || EIGHT_DATES[0];
+      if (mDay) {
+        const matched = EIGHT_DATES.find(dt => dt.startsWith(`${mDay[0]}.${String(mDay[1]).padStart(2, '0')}`));
+        if (matched) dTag = matched;
+      }
+      const hourMatch = cand.timeStr.match(/(\d{1,2}):(\d{2})/);
+      const h = hourMatch ? parseInt(hourMatch[1], 10) : 19;
+      const m = hourMatch && parseInt(hourMatch[2], 10) >= 30 ? 30 : 0;
+      const blockedNames = getEightBlockedNames(dTag, h, m);
+      const availCount = clamp(EIGHT_PARTICIPANTS.length - blockedNames.length, 1, EIGHT_PARTICIPANTS.length);
+      return {
+        ...cand,
+        availableCount: availCount,
+        totalCount: EIGHT_PARTICIPANTS.length
+      };
+    });
+  }
+
+  function renderEightScreens() {
+    try {
+      const dateTabs = $('#eightDateTabs');
+      if (dateTabs) {
+        dateTabs.innerHTML = EIGHT_DATES.map(dt => {
+          const active = dt === eightState.activeDate;
+          return `<button type="button" data-eight-date="${dt}" style="padding:5px 12px;border-radius:999px;border:0;background:${active ? '#ff8f00' : '#f3efe6'};color:${active ? '#fff' : '#4a3b32'};font-size:12px;font-weight:800;cursor:pointer">${dt}</button>`;
+        }).join('');
+      }
+
+      const segGrid = $('#eightSegGrid');
+      const seg = EIGHT_SEGMENTS[eightState.segIdx] || EIGHT_SEGMENTS[1];
+      if (segGrid) {
+        segGrid.innerHTML = EIGHT_SEGMENTS.map(s =>
+          `<button type="button" data-eight-seg="${s.idx}" class="mock-seg-btn ${s.idx === seg.idx ? 'active' : ''}">
+            <div>${s.tag}</div>
+            <div>${s.range}</div>
+          </button>`
+        ).join('');
+      }
+
+      const tblTitle = $('#eightTableTitle');
+      if (tblTitle) tblTitle.textContent = `시간표 (${seg.range})`;
+
+      const slotRowsEl = $('#eightSlotRows');
+      if (slotRowsEl) {
+        const displayHours = seg.idx === 1 ? [8, 9, 10, 11, 12] : Array.from({ length: 5 }, (_, k) => seg.startH + k);
+        slotRowsEl.innerHTML = displayHours.map(h => {
+          const hLabel = `${String(h).padStart(2, '0')}시`;
+          return `<div class="mock-slot-row">
+            <div class="mock-hour-lbl">${hLabel}</div>
+            ${[0, 30].map(m => {
+              const bNames = getEightBlockedNames(eightState.activeDate, h, m);
+              const isMeBlocked = bNames.includes('관리자');
+              const availCnt = EIGHT_PARTICIPANTS.length - bNames.length;
+              return `<button type="button" data-eight-slot="${eightState.activeDate}|${h}|${m}" class="mock-half-btn ${isMeBlocked ? 'blocked' : ''}">
+                <span>${isMeBlocked ? '불가' : '가능'}</span>
+                <span class="mock-half-meta">${availCnt}/${EIGHT_PARTICIPANTS.length}명 가능</span>
+              </button>`;
+            }).join('')}
+          </div>`;
+        }).join('');
+      }
+
+      const pill = $('#eightVoteCountPill');
+      if (pill) {
+        pill.textContent = eightState.confirmedText ? `확정: ${eightState.confirmedText}` : `참여 ${EIGHT_PARTICIPANTS.length}명`;
+      }
+
+      const candListEl = $('#eightAiCandidateList');
+      if (candListEl) {
+        candListEl.innerHTML = eightState.candidates.map(c => {
+          const isSel = c.id === eightState.selectedCandidateId;
+          const votedCnt = c.voterNames.length;
+          const myVoted = c.voterNames.includes('관리자');
+
+          return `<div data-eight-pick-cand="${c.id}" class="mock-ai-card ${isSel ? 'selected' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:800;color:${c.id === 0 ? '#ff8f00' : '#777'}">${c.rankLabel}</span>
+              <span style="font-size:12px;font-weight:800;color:#333">(${votedCnt}/${c.totalCount})명 투표</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong style="font-size:15px;color:#222">${c.timeStr}</strong>
+              <button type="button" data-eight-vote="${c.id}" style="padding:6px 14px;border-radius:14px;border:1px solid ${myVoted ? '#ff8f00' : '#d5cfc4'};background:${myVoted ? '#ffecb3' : '#ffffff'};color:#3c1e1e;font-size:12px;font-weight:800;cursor:pointer">${myVoted ? '투표 취소' : '투표하기'}</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+    } catch (err) {
+      console.error('Failed to render 8-participant two-screen view:', err);
+    }
+  }
+
+  const eightSection = $('#eightScreens');
+  if (eightSection) {
+    eightSection.addEventListener('click', e => {
+      const btn = e.target.closest('button, [data-eight-date], [data-eight-seg], [data-eight-slot], [data-eight-pick-cand], [data-eight-vote]');
+      if (!btn) return;
+
+      if (btn.dataset.eightDate) {
+        eightState.activeDate = btn.dataset.eightDate;
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.dataset.eightSeg !== undefined) {
+        eightState.segIdx = Number(btn.dataset.eightSeg);
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.dataset.eightSlot) {
+        const [dStr, hStr, mStr] = btn.dataset.eightSlot.split('|');
+        const h = Number(hStr), m = Number(mStr);
+        const key = getEightSlotKey(dStr, h, m);
+        const cur = [...(eightState.blockedBySlot[key] || [])];
+        if (cur.includes('관리자')) {
+          eightState.blockedBySlot[key] = cur.filter(x => x !== '관리자');
+        } else {
+          eightState.blockedBySlot[key] = [...cur, '관리자'];
+        }
+        syncEightCandidatesFromSlots();
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightBlock8hBtn') {
+        const seg = EIGHT_SEGMENTS[eightState.segIdx] || EIGHT_SEGMENTS[1];
+        for (let h = seg.startH; h < seg.endH; h++) {
+          for (const m of [0, 30]) {
+            const key = getEightSlotKey(eightState.activeDate, h, m);
+            const cur = eightState.blockedBySlot[key] || [];
+            if (!cur.includes('관리자')) eightState.blockedBySlot[key] = [...cur, '관리자'];
+          }
+        }
+        syncEightCandidatesFromSlots();
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightBlockAllDayBtn') {
+        for (let h = 0; h < 24; h++) {
+          for (const m of [0, 30]) {
+            const key = getEightSlotKey(eightState.activeDate, h, m);
+            const cur = eightState.blockedBySlot[key] || [];
+            if (!cur.includes('관리자')) eightState.blockedBySlot[key] = [...cur, '관리자'];
+          }
+        }
+        syncEightCandidatesFromSlots();
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightResetDateBtn') {
+        Object.keys(eightState.blockedBySlot).forEach(k => {
+          if (k.startsWith(`${eightState.activeDate}|`)) {
+            eightState.blockedBySlot[k] = (eightState.blockedBySlot[k] || []).filter(x => x !== '관리자');
+          }
+        });
+        syncEightCandidatesFromSlots();
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightSaveSlotsBtn') {
+        syncEightCandidatesFromSlots();
+        renderEightScreens();
+        if ($('#appModal')) {
+          pmApp.loggedInNickname = '관리자';
+          pmApp.loggedInId = pmApp.adminAccount.id;
+          pmApp.toast = `${eightState.activeDate} 불가 시간이 저장되고 8명 기준 AI 후보가 갱신되었습니다.`;
+          $('#appModal').classList.add('open');
+          renderPmApp();
+        }
+        return;
+      }
+
+      if (btn.dataset.eightVote !== undefined) {
+        e.stopPropagation();
+        const cid = Number(btn.dataset.eightVote);
+        eightState.selectedCandidateId = cid;
+        eightState.candidates = eightState.candidates.map(c => {
+          if (c.id !== cid) return c;
+          const exists = c.voterNames.includes('관리자');
+          return {
+            ...c,
+            voterNames: exists ? c.voterNames.filter(x => x !== '관리자') : [...c.voterNames, '관리자']
+          };
+        });
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.dataset.eightPickCand !== undefined) {
+        eightState.selectedCandidateId = Number(btn.dataset.eightPickCand);
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightConfirmFinalBtn') {
+        const chosen = eightState.candidates.find(c => c.id === eightState.selectedCandidateId) || eightState.candidates[0];
+        eightState.confirmedText = chosen.timeStr;
+        renderEightScreens();
+        if ($('#appModal')) {
+          pmApp.loggedInNickname = '관리자';
+          pmApp.loggedInId = pmApp.adminAccount.id;
+          pmApp.toast = `8명 모임 최종 확정: ${chosen.timeStr}`;
+          $('#appModal').classList.add('open');
+          renderPmApp();
+        }
+        return;
+      }
+
+      if (btn.id === 'eightResetBtn') {
+        eightState.activeDate = '12.29(화)';
+        eightState.segIdx = 1;
+        eightState.selectedCandidateId = 0;
+        eightState.confirmedText = '';
+        eightState.blockedBySlot = {
+          '12.29(화)|8|0': ['하준'],
+          '12.29(화)|8|30': ['하준', '유나'],
+          '12.29(화)|9|0': ['유나'],
+          '12.29(화)|10|30': ['도윤'],
+          '12.29(화)|11|0': ['서연', '지우'],
+          '12.29(화)|12|0': ['태현'],
+          '12.29(화)|19|0': ['하준', '유나'],
+          '12.29(화)|19|30': ['하준', '유나'],
+          '12.30(수)|18|30': ['도윤'],
+          '12.31(목)|20|0': ['서연', '태현']
+        };
+        eightState.candidates = [
+          { id: 0, rankLabel: '1위 (최적 추천)', timeStr: '12.29(화) 19:00 ~ 20:30', availableCount: 6, totalCount: 8, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
+          { id: 1, rankLabel: '2위', timeStr: '12.30(수) 18:30 ~ 20:00', availableCount: 7, totalCount: 8, voterNames: ['도윤', '하준'] },
+          { id: 2, rankLabel: '3위', timeStr: '12.31(목) 20:00 ~ 21:30', availableCount: 6, totalCount: 8, voterNames: ['유나'] }
+        ];
+        renderEightScreens();
+        return;
+      }
+
+      if (btn.id === 'eightOpenModalBtn' && $('#appModal')) {
+        pmApp.loggedInNickname = '관리자';
+        pmApp.loggedInId = pmApp.adminAccount.id;
+        pmApp.screen = 'ai_result';
+        pmApp.toast = '8명 참여 모임 데이터가 연결되었습니다.';
+        $('#appModal').classList.add('open');
+        renderPmApp();
+      }
+    });
+  }
+
+  renderEightScreens();
+
+  /* 8. Full Interactive Potato Meet App Simulator State & Logic */
+  function buildDefaultAiCandidates(selectedDates, participants) {
+    const total = Math.max(8, (participants && participants.length) || 8);
+    const d1 = (selectedDates && selectedDates[0]) || '12.29(화)';
+    const d2 = (selectedDates && selectedDates[1]) || '12.30(수)';
+    const d3 = (selectedDates && selectedDates[2]) || '12.31(목)';
+    return [
+      { id: 0, rankLabel: '1위 (최적 추천)', timeStr: `${d1} 19:00 ~ 20:30`, availableCount: Math.max(1, total - 2), totalCount: total, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
+      { id: 1, rankLabel: '2위', timeStr: `${d2} 18:30 ~ 20:00`, availableCount: Math.max(1, total - 1), totalCount: total, voterNames: ['도윤', '하준'] },
+      { id: 2, rankLabel: '3위', timeStr: `${d3} 20:00 ~ 21:30`, availableCount: Math.max(1, total - 2), totalCount: total, voterNames: ['유나'] }
+    ];
+  }
+
+  function buildPresetUnavailableSlots(dates) {
+    const targetDates = (dates && dates.length) ? dates : ['11.14(토)'];
+    const slots = [];
+    targetDates.forEach(dateStr => {
+      for (let h = 0; h < 6; h++) {
+        slots.push({ id: `${dateStr}-${h}-0-preset`, dateStr, startHour: h, startMin: 0, endHour: h, endMin: 30, isPreset: true });
+        slots.push({ id: `${dateStr}-${h}-30-preset`, dateStr, startHour: h, startMin: 30, endHour: h + 1, endMin: 0, isPreset: true });
+      }
+    });
+    return slots;
+  }
+
+  function applyPresetToRoomSlots(currentSlots, selectedDates, enabled) {
+    const withoutPreset = (currentSlots || []).filter(s => !s.isPreset);
+    if (!enabled) return withoutPreset;
+    const presetSlots = buildPresetUnavailableSlots(selectedDates).filter(preset =>
+      !withoutPreset.some(u => u.dateStr === preset.dateStr && u.startHour === preset.startHour && u.startMin === preset.startMin)
+    );
+    return [...withoutPreset, ...presetSlots];
+  }
+
+  const pmApp = {
+    screen: 'login',
+    adminAccount: { nickname: '관리자', id: 'admin@potatomeet.app', pw: '••••••••', twoFactorCode: '', profileImageUrl: '' },
+    registeredAccounts: [],
+    loggedInNickname: '',
+    loggedInId: '',
+    loggedInProfileUrl: '',
+    loginId: '',
+    loginPw: '',
+    login2Fa: '',
+    loginPwVisible: false,
+    loginError: '',
+    suNick: '',
+    suId: '',
+    suPw: '',
+    suPwConfirm: '',
+    su2Fa: '',
+    suPwVisible: false,
+    suPwConfirmVisible: false,
+    suError: '',
+    friendsList: [
+      { id: 1, name: '민지', isFavorite: true },
+      { id: 2, name: '도윤', isFavorite: true },
+      { id: 3, name: '서연', isFavorite: false },
+      { id: 4, name: '하준', isFavorite: false },
+      { id: 5, name: '유나', isFavorite: false },
+      { id: 6, name: '지우', isFavorite: false },
+      { id: 7, name: '태현', isFavorite: false }
+    ],
+    newFriendInput: '',
+    allNotificationsEnabled: true,
+    dateAlarmStates: {},
+    timeUnitMinutes: 30,
+    defaultUnavailablePresetEnabled: false,
+    selectAvailableModeEnabled: false,
+    showHomeCalendarEnabled: false,
+    calYear: 2026,
+    calMonth: 12,
+    roomTitleInput: '',
+    roomDescInput: '',
+    selectedDatesList: [],
+    roomsList: [
+      {
+        id: 101,
+        title: '주말 저녁 8인 모임',
+        description: '8명이 함께 맞추는 저녁 약속',
+        selectedDates: ['12.29(화)', '12.30(수)', '12.31(목)'],
+        hostName: '관리자',
+        ownerId: 'admin@potatomeet.app',
+        participants: ['관리자', '민지', '도윤', '서연', '하준', '유나', '지우', '태현'],
+        unavailableSlots: [
+          { id: '12.29(화)-19-0', dateStr: '12.29(화)', startHour: 19, startMin: 0, endHour: 19, endMin: 30, isPreset: false },
+          { id: '12.29(화)-19-30', dateStr: '12.29(화)', startHour: 19, startMin: 30, endHour: 20, endMin: 0, isPreset: false }
+        ],
+        aiCandidates: [
+          { id: 0, rankLabel: '1위 (최적 추천)', timeStr: '12.29(화) 19:00 ~ 20:30', availableCount: 6, totalCount: 8, voterNames: ['관리자', '민지', '서연', '지우', '태현'] },
+          { id: 1, rankLabel: '2위', timeStr: '12.30(수) 18:30 ~ 20:00', availableCount: 7, totalCount: 8, voterNames: ['도윤', '하준'] },
+          { id: 2, rankLabel: '3위', timeStr: '12.31(목) 20:00 ~ 21:30', availableCount: 6, totalCount: 8, voterNames: ['유나'] }
+        ],
+        isConfirmed: false,
+        finalAiTime: ''
+      }
+    ],
+    currentRoomId: 101,
+    editTabDate: '12.29(화)',
+    editTimePage: 1,
+    aiSelectedIdx: 0,
+    draftNick: '',
+    toast: ''
+  };
+
+  let toastTimer = null;
+  function showPmToast(msg) {
+    pmApp.toast = msg;
+    renderPmApp();
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      pmApp.toast = '';
+      renderPmApp();
+    }, 2800);
+  }
+
+  function getCurrentRoom() {
+    return pmApp.roomsList.find(r => r.id === pmApp.currentRoomId) || null;
+  }
+
+  function updateCurrentRoom(fn) {
+    const idx = pmApp.roomsList.findIndex(r => r.id === pmApp.currentRoomId);
+    if (idx !== -1) {
+      pmApp.roomsList[idx] = fn(pmApp.roomsList[idx]);
+    }
+  }
+
+  function renderTopLogo(withBack, backActionId) {
+    return `<div style="display:flex;align-items:center;gap:10px">
+      ${withBack ? `<button type="button" data-action="${backActionId}" style="border:0;background:none;font-size:20px;font-weight:900;color:#333;cursor:pointer;padding:2px 6px">〈</button>` : ''}
+      <span style="font-size:22px;font-weight:900;letter-spacing:-0.02em">
+        <span style="color:#4a3b32">potato </span><span style="color:#ff9800">meet</span>
+      </span>
+    </div>`;
+  }
+
+  function renderSwitch(idAttr, checked, disabled = false) {
+    return `<button type="button" id="${idAttr}" class="pm-switch ${checked ? 'on' : 'off'}" ${disabled ? 'disabled' : ''} aria-pressed="${checked}">
+      <div class="pm-switch-knob"></div>
+    </button>`;
+  }
+
+  function renderCalendarCard(rooms, innerBg, innerBorder, showConfirmedList, showLegend) {
+    const todayYear = 2026, todayMonth = 11, todayDay = 30;
+    const confirmedRooms = rooms.filter(r => r.isConfirmed);
+    const confirmedSet = new Set(
+      confirmedRooms.map(r => parseMonthDayFromTimeStr(r.finalAiTime)).filter(Boolean).map(([m, d]) => `${m}-${d}`)
+    );
+
+    const firstDow = new Date(pmApp.calYear, pmApp.calMonth - 1, 1).getDay();
+    const daysInMonth = new Date(pmApp.calYear, pmApp.calMonth, 0).getDate();
+    const cells = Array(firstDow).fill(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    const rowsHtml = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      const week = cells.slice(i, i + 7);
+      rowsHtml.push(`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px">
+        ${week.map(day => {
+          if (!day) return `<div style="height:38px"></div>`;
+          const isToday = pmApp.calYear === todayYear && pmApp.calMonth === todayMonth && day === todayDay;
+          const hasMeeting = confirmedSet.has(`${pmApp.calMonth}-${day}`);
+          const matchedRoom = hasMeeting ? confirmedRooms.find(r => {
+            const parsed = parseMonthDayFromTimeStr(r.finalAiTime);
+            return parsed && parsed[0] === pmApp.calMonth && parsed[1] === day;
+          }) : null;
+
+          return `<div ${matchedRoom ? `data-open-room="${matchedRoom.id}"` : ''} style="height:38px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${isToday ? '#ffd54f' : 'transparent'};border:${hasMeeting ? '1.5px solid #ffd54f' : '1.5px solid transparent'};cursor:${matchedRoom ? 'pointer' : 'default'}">
+            ${hasMeeting ? `<span style="width:5px;height:5px;border-radius:50%;background:#e53935;margin-bottom:1px"></span>` : ''}
+            <span style="font-size:13px;font-weight:${isToday || hasMeeting ? '700' : '500'};color:#222">${day}</span>
+          </div>`;
+        }).join('')}
+      </div>`);
+    }
+
+    const legendHtml = showLegend ? `
+      <div style="display:flex;gap:14px;align-items:center;margin-top:10px;padding:0 4px;font-size:11px;color:#555">
+        <span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#ffd54f"></i>현재 날짜</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid #ffd54f"></i>약속 있는 날짜</span>
+      </div>` : '';
+
+    const listHtml = showConfirmedList ? `
+      <div style="margin-top:14px">
+        <div style="font-size:14px;font-weight:700;color:#333;margin-bottom:8px">확정된 모임 (${confirmedRooms.length}건)</div>
+        ${confirmedRooms.length === 0
+          ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">아직 확정된 약속이 없습니다.</div>`
+          : confirmedRooms.map(room => `
+            <div class="app-card" data-open-room="${room.id}" style="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:6px;cursor:pointer">
+              <span style="width:7px;height:7px;border-radius:50%;background:#e53935;flex-shrink:0"></span>
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:700;color:#333">${room.title}</div>
+                <div style="font-size:12px;color:#666">${room.finalAiTime}</div>
+              </div>
+              <span style="color:#aaa;font-size:13px">〉</span>
+            </div>`).join('')}
+      </div>` : '';
+
+    return `<div style="background:${innerBg};border:1px solid ${innerBorder};border-radius:20px;padding:12px;box-shadow:0 2px 8px rgba(42,27,16,.04)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <button type="button" data-action="calPrev" style="border:0;background:none;font-size:20px;color:#222;cursor:pointer;padding:2px 8px">&lt;</button>
+        <span style="font-size:16px;font-weight:700;color:#222">${pmApp.calYear}년 ${pmApp.calMonth}월</span>
+        <button type="button" data-action="calNext" style="border:0;background:none;font-size:20px;color:#222;cursor:pointer;padding:2px 8px">&gt;</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px;text-align:center;font-size:12px;font-weight:700">
+        ${['일', '월', '화', '수', '목', '금', '토'].map((d, idx) => `<span style="color:${idx === 0 ? '#e53935' : '#333'}">${d}</span>`).join('')}
+      </div>
+      ${rowsHtml.join('')}
+    </div>${legendHtml}${listHtml}`;
+  }
+
+  function renderPmApp() {
+    const root = $('#appRoot');
+    if (!root) return;
+    try {
+      const toastBox = pmApp.toast ? `<div class="app-toast">${pmApp.toast}</div>` : '';
+
+      if (pmApp.screen === 'login') {
+        root.innerHTML = `${toastBox}
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 4px">
+            <div style="text-align:center;margin-bottom:24px">
+              <div style="font-size:30px;font-weight:900">
+                <span style="color:#4a3b32">potato </span><span style="color:#ff9800">meet</span>
+              </div>
+              <div style="font-size:13px;color:#666;margin-top:4px">함께하는 일정, 더 쉬운 약속</div>
+            </div>
+
+            <div style="display:grid;gap:10px">
+              <input class="app-input pill" id="pmLoginId" value="${pmApp.loginId}" placeholder="아이디 입력">
+              <div style="position:relative;display:flex;align-items:center">
+                <input class="app-input pill" id="pmLoginPw" type="${pmApp.loginPwVisible ? 'text' : 'password'}" value="${pmApp.loginPw}" placeholder="비밀번호 입력" style="padding-right:52px">
+                <button type="button" data-action="toggleLoginPw" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.loginPwVisible ? '숨김' : '표시'}</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button type="button" data-action="checkLogin2Fa" style="flex:0.85;height:46px;border-radius:23px;border:0;background:#ffd54f;color:#3c1e1e;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">
+                  <span style="width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #e0e0e0;display:inline-flex;align-items:center;justify-content:center;color:#4285f4;font-weight:900">G</span>
+                  <span>인증코드 확인</span>
+                </button>
+                <input class="app-input pill" id="pmLogin2Fa" value="${pmApp.login2Fa}" placeholder="인증코드 입력" style="flex:1.15;height:46px">
+              </div>
+            </div>
+
+            ${pmApp.loginError ? `<div style="margin-top:10px;text-align:center;color:#d32f2f;font-size:12px;font-weight:700">${pmApp.loginError}</div>` : ''}
+
+            <button type="button" data-action="doLogin" style="margin-top:18px;width:100%;height:48px;border-radius:24px;border:0;background:#4a3b32;color:#fff;font-size:15px;font-weight:700;cursor:pointer">로그인하기</button>
+
+            <div style="margin-top:16px;text-align:center;font-size:13px;color:#888">
+              계정이 없으신가요?
+              <button type="button" data-action="goSignup" style="border:0;background:none;color:#ffb300;font-weight:700;font-size:13px;cursor:pointer;padding:0 4px">회원가입</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (pmApp.screen === 'signup') {
+        root.innerHTML = `${toastBox}
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 4px">
+            <div style="text-align:center;font-size:20px;font-weight:700;color:#333;margin-bottom:18px">회원가입</div>
+            <div style="display:grid;gap:9px">
+              <input class="app-input pill" id="pmSuNick" value="${pmApp.suNick}" placeholder="사용할 닉네임">
+              <input class="app-input pill" id="pmSuId" value="${pmApp.suId}" placeholder="아이디">
+              <div style="position:relative;display:flex;align-items:center">
+                <input class="app-input pill" id="pmSuPw" type="${pmApp.suPwVisible ? 'text' : 'password'}" value="${pmApp.suPw}" placeholder="비밀번호" style="padding-right:52px">
+                <button type="button" data-action="toggleSuPw" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.suPwVisible ? '숨김' : '표시'}</button>
+              </div>
+              <div style="position:relative;display:flex;align-items:center">
+                <input class="app-input pill" id="pmSuPwConfirm" type="${pmApp.suPwConfirmVisible ? 'text' : 'password'}" value="${pmApp.suPwConfirm}" placeholder="비밀번호 확인" style="padding-right:52px">
+                <button type="button" data-action="toggleSuPwConfirm" style="position:absolute;right:14px;border:0;background:none;font-size:12px;color:#555;font-weight:700;cursor:pointer">${pmApp.suPwConfirmVisible ? '숨김' : '표시'}</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button type="button" data-action="sendSu2Fa" style="flex:0.88;height:46px;border-radius:23px;border:0;background:#ffd54f;color:#3c1e1e;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px">
+                  <span style="width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #e0e0e0;display:inline-flex;align-items:center;justify-content:center;color:#4285f4;font-weight:900">G</span>
+                  <span>인증코드 보내기</span>
+                </button>
+                <input class="app-input pill" id="pmSu2Fa" value="${pmApp.su2Fa}" placeholder="인증코드 입력" style="flex:1.12;height:46px">
+              </div>
+            </div>
+            ${pmApp.suError ? `<div style="margin-top:10px;text-align:center;color:#d32f2f;font-size:12px;font-weight:700">${pmApp.suError}</div>` : ''}
+            <button type="button" data-action="completeSignup" style="margin-top:16px;width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">회원가입 완료</button>
+            <button type="button" data-action="goLogin" style="margin-top:10px;border:0;background:none;color:#888;font-size:13px;cursor:pointer">돌아가기</button>
+          </div>`;
+        return;
+      }
+
+      const isAdmin = pmApp.loggedInId === pmApp.adminAccount.id;
+      const visibleRooms = isAdmin ? pmApp.roomsList : pmApp.roomsList.filter(r => r.ownerId === pmApp.loggedInId);
+
+      if (pmApp.screen === 'home') {
+        const roomsHtml = visibleRooms.length === 0
+          ? `<div class="app-card" style="height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px">
+              <div style="font-size:14px;font-weight:700;color:#666">모임이 없습니다. 모임을 추가하시겠습니까?</div>
+              <button type="button" data-action="goCreateRoom" class="app-btn yolk" style="padding:9px 18px;border-radius:20px">모임 추가하기</button>
+            </div>`
+          : `<div style="display:grid;gap:10px">
+              ${visibleRooms.map(room => `
+                <div class="app-card" data-open-room="${room.id}" style="cursor:pointer">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <strong style="font-size:15px;color:${room.isConfirmed ? '#2e7d32' : '#333'}">${room.isConfirmed ? `[확정완료] ${room.title}` : room.title}</strong>
+                    ${room.isConfirmed ? `<span style="background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px">확정</span>` : ''}
+                  </div>
+                  <div style="font-size:12px;color:#666;margin-top:6px">${room.isConfirmed ? `📅 확정 시간: ${room.finalAiTime}` : room.description}</div>
+                </div>`).join('')}
+            </div>`;
+
+        root.innerHTML = `${toastBox}
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            ${renderTopLogo(false, '')}
+            <button type="button" data-action="goMyPage" style="border:0;background:none;font-size:13px;font-weight:700;color:#555;cursor:pointer;padding:4px">MY</button>
+          </div>
+          ${pmApp.showHomeCalendarEnabled ? renderCalendarCard(visibleRooms, '#faf6ee', '#eae2d3', false, false) : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+            <strong style="font-size:15px;color:#333">모임 현황</strong>
+            <span style="font-size:12px;color:#888">더보기</span>
+          </div>
+          ${roomsHtml}
+          <div style="display:flex;justify-content:flex-end;margin-top:auto;padding-top:8px">
+            <button type="button" data-action="goCreateRoom" class="app-btn yolk" style="padding:11px 18px;border-radius:24px;font-size:13px;box-shadow:0 4px 12px rgba(255,213,79,.45)">+ 모임 만들기</button>
+          </div>`;
+        return;
+      }
+
+      if (pmApp.screen === 'create_room') {
+        const allDays = Array.from({ length: 30 }, (_, i) => i + 1);
+        const rows = [];
+        for (let i = 0; i < allDays.length; i += 7) {
+          const week = allDays.slice(i, i + 7);
+          rows.push(`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:2px">
+            ${week.map(day => {
+              const dayStr = `11.${String(day).padStart(2, '0')}`;
+              const dow = ['(일)', '(월)', '(화)', '(수)', '(목)', '(금)', '(토)'][day % 7];
+              const fullTag = `${dayStr}${dow}`;
+              const sel = pmApp.selectedDatesList.includes(fullTag);
+              return `<button type="button" data-toggle-date="${fullTag}" style="height:34px;border-radius:50%;border:0;background:${sel ? '#ff8f00' : 'transparent'};color:${sel ? '#fff' : '#000'};font-size:12px;font-weight:${sel ? '700' : '400'};cursor:pointer">${day}</button>`;
+            }).join('')}
+          </div>`);
+        }
+
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goHome')}
+          <div class="app-card" style="display:grid;gap:10px">
+            <div style="font-size:12px;font-weight:700;color:#555">모임 이름 *</div>
+            <input class="app-input" id="pmRoomTitle" value="${pmApp.roomTitleInput}" placeholder="모임 이름을 입력해주세요">
+            <div style="font-size:12px;font-weight:700;color:#555">모임 설명</div>
+            <input class="app-input" id="pmRoomDesc" value="${pmApp.roomDescInput}" placeholder="모임에 대한 간단한 설명">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span style="font-size:12px;font-weight:700;color:#555">모임 날짜 *</span>
+              <span style="font-size:11px;color:#888">날짜를 선택해 주세요.</span>
+            </div>
+            <div style="background:#fffaf0;border:1px solid #ffe082;border-radius:12px;padding:10px">
+              <div style="font-size:14px;font-weight:700;color:#4a3b32;margin-bottom:8px">〈 2026년 11월 〉</div>
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:700;color:#888;margin-bottom:4px">
+                ${['일', '월', '화', '수', '목', '금', '토'].map(d => `<span>${d}</span>`).join('')}
+              </div>
+              ${rows.join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:700;color:#ff8f00">선택한 날짜 ${pmApp.selectedDatesList.length}개</span>
+              <button type="button" data-action="clearDates" style="border:0;background:none;font-size:12px;color:#888;cursor:pointer">초기화</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${pmApp.selectedDatesList.map(dt => `<span style="background:#ffecb3;color:#3c1e1e;font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px">${dt}</span>`).join('')}
+            </div>
+          </div>
+          <button type="button" data-action="createRoomSubmit" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">모임 만들기</button>`;
+        return;
+      }
+
+      if (pmApp.screen === 'room_detail') {
+        const room = getCurrentRoom();
+        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
+        const sortedSlots = [...room.unavailableSlots].sort((a, b) =>
+          a.dateStr.localeCompare(b.dateStr) || (a.startHour - b.startHour) || (a.startMin - b.startMin)
+        );
+
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goHome')}
+          <div class="app-card" style="display:grid;gap:12px">
+            <div>
+              <div style="font-size:18px;font-weight:700;color:#333">${room.title}</div>
+              <div style="font-size:12px;color:#666;margin-top:2px">${room.description}</div>
+            </div>
+
+            <div style="background:#fffaf0;border:1px solid #ffecb3;border-radius:14px;padding:12px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:8px">
+                <span style="color:#4a3b32">후보 날짜</span>
+                <span style="color:#ff8f00">후보일 ${room.selectedDates.length}개</span>
+              </div>
+              <div style="display:flex;gap:8px;overflow-x:auto">
+                ${room.selectedDates.length === 0
+                  ? `<span style="font-size:12px;color:#999">선택된 후보 날짜가 없습니다.</span>`
+                  : room.selectedDates.map(tag => {
+                    const monthP = tag.split('.')[0] || '12';
+                    const afterDot = tag.split('.')[1] || '29(화)';
+                    const dayP = afterDot.split('(')[0] || '29';
+                    const dowP = (afterDot.split('(')[1] || '화)').replace(')', '');
+                    return `<div style="min-width:60px;background:#fff;border:1px solid #ffe082;border-radius:12px;overflow:hidden;text-align:center">
+                      <div style="background:#ffb300;color:#fff;font-size:10px;font-weight:700;padding:2px 0">${monthP}월</div>
+                      <div style="font-size:10px;font-weight:700;color:${dowP === '일' ? '#d32f2f' : (dowP === '토' ? '#1976d2' : '#666')};margin-top:4px">${dowP}</div>
+                      <div style="font-size:16px;font-weight:900;color:#333;padding-bottom:5px">${dayP}</div>
+                    </div>`;
+                  }).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
+                <span>현재 참여자</span>
+                <span style="color:#888;font-size:12px">${room.participants.length}명</span>
+              </div>
+              ${room.participants.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px">
+                <span style="color:#666">${m === room.hostName ? '방장' : '참여자'}</span>
+                <span style="background:#fff3e0;color:#ff8f00;font-weight:700;padding:3px 9px;border-radius:8px">${m}</span>
+              </div>`).join('')}
+            </div>
+
+            <button type="button" data-action="inviteKakao" style="width:100%;height:44px;border-radius:22px;border:0;background:#ffee58;color:#3c1e1e;font-size:13px;font-weight:700;cursor:pointer">💛 카카오톡으로 친구 초대</button>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
+                <span>${pmApp.selectAvailableModeEnabled ? '내 가능/불가 시간' : '내 불가능 시간'}</span>
+                <span style="color:#ff8f00;font-size:12px">총 ${room.unavailableSlots.length}개 불가 구간</span>
+              </div>
+              ${sortedSlots.length === 0
+                ? `<div style="font-size:12px;color:#888">설정된 불가능 시간이 없습니다.</div>`
+                : `<div style="display:grid;gap:5px;max-height:130px;overflow-y:auto">
+                    ${sortedSlots.map(s => `<div style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;border:1px solid #ffe082;background:#fffdf9;font-size:12px">
+                      <strong>${s.dateStr}</strong>
+                      <strong style="color:#e65100">${String(s.startHour).padStart(2, '0')}:${String(s.startMin).padStart(2, '0')} ~ ${String(s.endHour).padStart(2, '0')}:${String(s.endMin).padStart(2, '0')}</strong>
+                    </div>`).join('')}
+                  </div>`}
+            </div>
+
+            <button type="button" data-action="goEditUnavailable" style="width:100%;height:44px;border-radius:22px;border:0;background:#8d6e63;color:#fff;font-size:13px;font-weight:700;cursor:pointer">
+              내 불가능 시간 수정하기 (${pmApp.timeUnitMinutes}분 기준)
+            </button>
+          </div>
+          <button type="button" data-action="goAiResult" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">AI 추천 시간 투표 화면 열기 ✨</button>`;
+        return;
+      }
+
+      if (pmApp.screen === 'edit_unavailable') {
+        const room = getCurrentRoom();
+        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
+        const dateList = (room.selectedDates && room.selectedDates.length) ? room.selectedDates : ['12.29(화)'];
+        if (!dateList.includes(pmApp.editTabDate)) pmApp.editTabDate = dateList[0];
+        const pageRanges = [[0, 8], [8, 16], [16, 24]];
+        const [startH, endH] = pageRanges[pmApp.editTimePage] || [8, 16];
+        const hours = Array.from({ length: endH - startH }, (_, idx) => startH + idx);
+
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goRoomDetail')}
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-size:17px;color:#333">내 불가능 시간 수정 (${pmApp.timeUnitMinutes}분)</strong>
+            <button type="button" data-clear-date="${pmApp.editTabDate}" style="border:0;background:none;font-size:12px;font-weight:700;color:#ff8f00;cursor:pointer">현재 날짜 초기화</button>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${dateList.map(dt => `<button type="button" data-pick-edit-date="${dt}" style="padding:5px 11px;border-radius:999px;border:0;background:${dt === pmApp.editTabDate ? '#ff8f00' : '#f3efe6'};color:${dt === pmApp.editTabDate ? '#fff' : '#4a3b32'};font-size:12px;font-weight:700;cursor:pointer">${dt}</button>`).join('')}
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            ${[[0, '00~08시'], [1, '08~16시'], [2, '16~24시']].map(([pIdx, lbl]) => `<button type="button" data-pick-page="${pIdx}" class="app-btn ${pmApp.editTimePage === pIdx ? 'yolk' : ''}">${lbl}</button>`).join('')}
+          </div>
+
+          <div class="app-card" style="display:grid;gap:6px;max-height:300px;overflow-y:auto">
+            ${hours.map(h => {
+              const hLbl = `${String(h).padStart(2, '0')}시`;
+              if (pmApp.timeUnitMinutes === 60) {
+                const blocked60 = room.unavailableSlots.some(s => s.dateStr === pmApp.editTabDate && s.startHour === h);
+                return `<div style="display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center">
+                  <span style="font-size:12px;font-weight:700;color:#4a3b32">${hLbl}</span>
+                  <button type="button" data-slot-toggle="${pmApp.editTabDate}|${h}|0" style="padding:8px;border-radius:10px;border:1px solid ${blocked60 ? '#ff8a65' : '#e0e0e0'};background:${blocked60 ? '#ffccbc' : '#f7f7f7'};color:${blocked60 ? '#bf360c' : '#333'};font-size:12px;font-weight:700;cursor:pointer">${blocked60 ? '불가 (00~60분)' : '가능 (00~60분)'}</button>
+                </div>`;
+              }
+              return `<div style="display:grid;grid-template-columns:52px 1fr 1fr;gap:6px;align-items:center">
+                <span style="font-size:12px;font-weight:700;color:#4a3b32">${hLbl}</span>
+                ${[0, 30].map(m => {
+                  const blocked = room.unavailableSlots.some(s => s.dateStr === pmApp.editTabDate && s.startHour === h && s.startMin === m);
+                  return `<button type="button" data-slot-toggle="${pmApp.editTabDate}|${h}|${m}" style="padding:8px 4px;border-radius:10px;border:1px solid ${blocked ? '#ff8a65' : '#e0e0e0'};background:${blocked ? '#ffccbc' : '#f7f7f7'};color:${blocked ? '#bf360c' : '#333'};font-size:11px;font-weight:700;cursor:pointer">${String(m).padStart(2, '0')}분 · ${blocked ? '불가' : '가능'}</button>`;
+                }).join('')}
+              </div>`;
+            }).join('')}
+          </div>
+
+          <button type="button" data-action="saveUnavailable" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">불가능 시간 저장</button>`;
+        return;
+      }
+
+      if (pmApp.screen === 'ai_result') {
+        const room = getCurrentRoom();
+        if (!room) { pmApp.screen = 'home'; renderPmApp(); return; }
+        const candidates = (room.aiCandidates && room.aiCandidates.length)
+          ? room.aiCandidates
+          : buildDefaultAiCandidates(room.selectedDates, room.participants);
+        const totalCnt = Math.max(1, (room.participants && room.participants.length) || 1);
+        const voter = pmApp.loggedInNickname || '참여자';
+
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goRoomDetail')}
+          <div>
+            <div style="font-size:19px;font-weight:900;color:#333">AI 결과 화면 ✨</div>
+            <div style="font-size:12px;color:#777;margin-top:2px">'${room.title}' 모임 후보 시간에 투표하고 확정 시간을 선택하세요.</div>
+          </div>
+          <div style="display:grid;gap:8px">
+            ${candidates.map((c, idx) => {
+              const isSel = pmApp.aiSelectedIdx === idx;
+              const voters = Array.isArray(c.voterNames) ? c.voterNames : [];
+              const votedCnt = voters.length;
+              const isVotedByMe = voters.includes(voter);
+              const needCoord = Math.max(0, (c.totalCount || totalCnt) - (c.availableCount || 0));
+              const summary = (c.availableCount || 0) >= (c.totalCount || totalCnt)
+                ? `모든 참여자(${c.totalCount || totalCnt})명 참여가능`
+                : `참여자 ${c.availableCount || 0}명 참여가능, ${needCoord}명 조율 필요`;
+
+              return `<div data-select-ai="${idx}" style="background:#fff;border-radius:16px;padding:14px;border:${isSel ? '2px solid #ffb300' : '1px solid #e0e0e0'};cursor:pointer">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:12px;font-weight:700;color:${idx === 0 ? '#ff8f00' : '#888'}">${c.rankLabel}</span>
+                  <span style="font-size:11px;font-weight:700;color:#4a3b32">(${votedCnt}/${totalCnt})명 투표</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+                  <strong style="font-size:15px;color:#333">${c.timeStr}</strong>
+                  <button type="button" data-toggle-vote="${c.id}" style="padding:5px 10px;border-radius:12px;border:1px solid ${isVotedByMe ? '#ff8f00' : '#d0d0d0'};background:${isVotedByMe ? '#ffecb3' : '#fff'};color:#3c1e1e;font-size:11px;font-weight:700;cursor:pointer">${isVotedByMe ? '투표 취소' : '투표하기'}</button>
+                </div>
+                ${votedCnt > 0 ? `<div style="font-size:11px;color:#888;margin-top:4px">투표 참여: ${voters.join(', ')}</div>` : ''}
+                <div style="font-size:11px;color:#666;margin-top:6px">${summary}</div>
+              </div>`;
+            }).join('')}
+          </div>
+          <button type="button" data-action="confirmFinalAi" style="width:100%;height:48px;border-radius:24px;border:0;background:#ffd54f;color:#3c1e1e;font-size:15px;font-weight:700;cursor:pointer">이 시간으로 최종 확정하기</button>`;
+        return;
+      }
+
+      if (pmApp.screen === 'mypage') {
+        const nick = pmApp.loggedInNickname || '사용자';
+        const avatarHtml = pmApp.loggedInProfileUrl
+          ? `<img src="${pmApp.loggedInProfileUrl}" alt="프로필" style="width:100%;height:100%;object-fit:cover">`
+          : `<span style="font-size:22px;font-weight:700;color:#fff">${nick.slice(0, 1)}</span>`;
+
+        root.innerHTML = `${toastBox}
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" data-action="goHome" style="border:0;background:none;font-size:20px;font-weight:900;color:#333;cursor:pointer">〈</button>
+            <strong style="font-size:18px;color:#333">마이페이지</strong>
+          </div>
+          <div class="app-card" style="display:flex;align-items:center;gap:12px;padding:16px">
+            <div style="width:56px;height:56px;border-radius:50%;background:#d7ccc8;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0">${avatarHtml}</div>
+            <div style="flex:1">
+              <div style="font-size:16px;font-weight:700;color:#333">${nick}</div>
+              <div style="font-size:12px;color:#777">${pmApp.loggedInId}</div>
+            </div>
+            <button type="button" data-action="openProfileEdit" class="app-btn" style="border-radius:20px">프로필 수정</button>
+          </div>
+          <div style="display:grid;gap:6px">
+            ${[
+              ['my_rooms', '내 모임 관리'],
+              ['notification_settings', '알림 설정'],
+              ['coordination_settings', '시간 조율 설정'],
+              ['manage_friends', '친구 관리'],
+              ['app_settings', '설정'],
+              ['help', '도움말']
+            ].map(([scr, label]) => `<div class="app-card" data-nav-sub="${scr}" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer">
+              <span style="font-size:14px;color:#333">${label}</span>
+              <span style="color:#aaa;font-size:13px">〉</span>
+            </div>`).join('')}
+          </div>
+          <button type="button" data-action="doLogout" style="margin-top:8px;width:100%;height:46px;border-radius:23px;border:0;background:#ffcdd2;color:#c62828;font-size:14px;font-weight:700;cursor:pointer">로그아웃</button>`;
+        return;
+      }
+
+      if (pmApp.screen === 'my_rooms') {
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <strong style="font-size:18px;color:#333">내 모임 관리</strong>
+          ${renderCalendarCard(visibleRooms, '#fffde7', '#fff0b3', true, true)}`;
+        return;
+      }
+
+      if (pmApp.screen === 'notification_settings') {
+        const confirmedRooms = visibleRooms.filter(r => r.isConfirmed);
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:16px">
+            <strong style="font-size:15px;color:#333">🔔 ${pmApp.allNotificationsEnabled ? '알림 켜기' : '알림 끄기'}</strong>
+            ${renderSwitch('pmAllAlarmSwitch', pmApp.allNotificationsEnabled, false)}
+          </div>
+          <strong style="font-size:14px;color:#333">확정된 날짜 알림</strong>
+          ${confirmedRooms.length === 0
+            ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">확정된 날짜가 없습니다.</div>`
+            : confirmedRooms.map(room => {
+              const roomOn = pmApp.dateAlarmStates[room.id] !== undefined ? pmApp.dateAlarmStates[room.id] : true;
+              const eff = pmApp.allNotificationsEnabled && roomOn;
+              return `<div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px">
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#333">${room.finalAiTime}</div>
+                  <div style="font-size:12px;color:#777">${room.title}</div>
+                </div>
+                <button type="button" data-toggle-room-alarm="${room.id}" class="pm-switch ${eff ? 'on' : 'off'}" ${!pmApp.allNotificationsEnabled ? 'disabled' : ''}>
+                  <div class="pm-switch-knob"></div>
+                </button>
+              </div>`;
+            }).join('')}`;
+        return;
+      }
+
+      if (pmApp.screen === 'coordination_settings') {
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <strong style="font-size:18px;color:#333">시간 조율 설정</strong>
+          <div class="app-card">
+            <div style="font-size:15px;font-weight:700;color:#333">기본 시간 분할 단위</div>
+            <div style="font-size:12px;color:#777;margin-top:2px">시간표를 30분 단위로 나눌지 60분 단위로 나눌지 선택하세요.</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+              <button type="button" data-set-unit="30" class="app-btn ${pmApp.timeUnitMinutes === 30 ? 'yolk' : ''}" style="height:42px">30분</button>
+              <button type="button" data-set-unit="60" class="app-btn ${pmApp.timeUnitMinutes === 60 ? 'yolk' : ''}" style="height:42px">60분</button>
+            </div>
+          </div>
+          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#333">기본 불가 시간 프리셋</div>
+              <div style="font-size:12px;color:#777;margin-top:2px">심야 시간대(00:00 ~ 06:00)를 기본 불가 시간으로 적용합니다.</div>
+            </div>
+            ${renderSwitch('pmPresetSwitch', pmApp.defaultUnavailablePresetEnabled, false)}
+          </div>
+          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#333">${pmApp.selectAvailableModeEnabled ? '가능한 시간 선택 모드' : '불가한 시간 선택 모드'}</div>
+              <div style="font-size:12px;color:#777;margin-top:2px">${pmApp.selectAvailableModeEnabled ? 'ON: 가능한 시간을 기준으로 선택합니다.' : 'OFF: 불가한 시간을 기준으로 선택합니다.'}</div>
+            </div>
+            ${renderSwitch('pmAvailModeSwitch', pmApp.selectAvailableModeEnabled, false)}
+          </div>`;
+        return;
+      }
+
+      if (pmApp.screen === 'manage_friends') {
+        const sortedFriends = [...pmApp.friendsList].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || a.name.localeCompare(b.name));
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <strong style="font-size:18px;color:#333">친구 관리</strong>
+          <div class="app-card" style="display:flex;gap:8px;align-items:center">
+            <input class="app-input" id="pmFriendName" value="${pmApp.newFriendInput}" placeholder="친구 이름 입력" style="flex:1">
+            <button type="button" data-action="addFriend" class="app-btn yolk" style="height:40px">추가</button>
+          </div>
+          ${sortedFriends.length === 0
+            ? `<div class="app-card" style="text-align:center;color:#999;font-size:12px;padding:20px">등록된 친구가 없습니다.</div>`
+            : `<div style="display:grid;gap:6px">
+                ${sortedFriends.map(fr => `<div class="app-card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <span style="width:34px;height:34px;border-radius:50%;background:${fr.isFavorite ? '#ffecb3' : '#eceff1'};display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">${fr.name.slice(0, 1)}</span>
+                    <strong style="font-size:14px;color:#333">${fr.name}</strong>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <button type="button" data-fav-friend="${fr.id}" style="border:0;background:none;font-size:20px;color:${fr.isFavorite ? '#ffb300' : '#b0bec5'};cursor:pointer">${fr.isFavorite ? '★' : '☆'}</button>
+                    <button type="button" data-del-friend="${fr.id}" style="border:0;background:none;font-size:12px;font-weight:700;color:#d32f2f;cursor:pointer">삭제</button>
+                  </div>
+                </div>`).join('')}
+              </div>`}`;
+        return;
+      }
+
+      if (pmApp.screen === 'app_settings') {
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <strong style="font-size:18px;color:#333">설정</strong>
+          <div class="app-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#333">홈 화면 캘린더 표시</div>
+              <div style="font-size:12px;color:#777;margin-top:2px">${pmApp.showHomeCalendarEnabled ? 'ON: 홈 화면 모임 현황 위에 캘린더를 표시합니다.' : 'OFF: 홈 화면에 캘린더를 표시하지 않습니다.'}</div>
+            </div>
+            ${renderSwitch('pmHomeCalSwitch', pmApp.showHomeCalendarEnabled, false)}
+          </div>`;
+        return;
+      }
+
+      if (pmApp.screen === 'help') {
+        const items = [
+          ['알림 설정', '상단 알림 스위치를 끄면 확정된 날짜 알림 전체가 멈추며, 켜진 상태에서는 모임별 스위치를 개별 조절합니다.'],
+          ['시간 조율 설정', '30분/60분 시간 분할, 00:00~06:00 심야 불가 프리셋, 가능/불가 선택 모드를 지원합니다.'],
+          ['AI 결과 & 확정', '후보 시간에 투표하고 최종 시간을 확정하면 캘린더와 알림 화면에 반영됩니다.'],
+          ['내 모임 관리 & 프로필', '달력에서 확정일을 눌러 모임으로 이동하고, MY에서 프로필 사진·닉네임을 수정할 수 있습니다.']
+        ];
+        root.innerHTML = `${toastBox}
+          ${renderTopLogo(true, 'goMyPage')}
+          <strong style="font-size:18px;color:#333">도움말</strong>
+          <div style="display:grid;gap:8px">
+            ${items.map(([tTitle, tBody]) => `<div class="app-card">
+              <div style="font-size:14px;font-weight:700;color:#333;margin-bottom:4px">${tTitle}</div>
+              <div style="font-size:12px;color:#555;line-height:1.5">${tBody}</div>
+            </div>`).join('')}
+          </div>`;
+      }
+    } catch (err) {
+      console.error('Failed to render potato meet app simulator:', err);
+    }
+  }
+
+  function syncInputsFromDom() {
+    if ($('#pmLoginId')) pmApp.loginId = $('#pmLoginId').value;
+    if ($('#pmLoginPw')) pmApp.loginPw = $('#pmLoginPw').value;
+    if ($('#pmLogin2Fa')) pmApp.login2Fa = $('#pmLogin2Fa').value;
+    if ($('#pmSuNick')) pmApp.suNick = $('#pmSuNick').value;
+    if ($('#pmSuId')) pmApp.suId = $('#pmSuId').value;
+    if ($('#pmSuPw')) pmApp.suPw = $('#pmSuPw').value;
+    if ($('#pmSuPwConfirm')) pmApp.suPwConfirm = $('#pmSuPwConfirm').value;
+    if ($('#pmSu2Fa')) pmApp.su2Fa = $('#pmSu2Fa').value;
+    if ($('#pmRoomTitle')) pmApp.roomTitleInput = $('#pmRoomTitle').value;
+    if ($('#pmRoomDesc')) pmApp.roomDescInput = $('#pmRoomDesc').value;
+    if ($('#pmFriendName')) pmApp.newFriendInput = $('#pmFriendName').value;
+  }
+
+  const openAppBtn = $('#openAppBtn');
+  if (openAppBtn) {
+    openAppBtn.addEventListener('click', () => {
+      pmApp.toast = '';
+      $('#appModal').classList.add('open');
+      renderPmApp();
+    });
+  }
+
+  const closeAppBtn = $('#closeAppBtn');
+  if (closeAppBtn) {
+    closeAppBtn.addEventListener('click', () => {
+      $('#appModal').classList.remove('open');
+    });
+  }
+
+  const appModal = $('#appModal');
+  if (appModal) {
+    appModal.addEventListener('click', e => {
+      if (e.target === appModal) appModal.classList.remove('open');
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (appModal && appModal.classList.contains('open')) appModal.classList.remove('open');
+      if (guideModal && guideModal.classList.contains('open')) guideModal.classList.remove('open');
+    }
+  });
+
+  const appRoot = $('#appRoot');
+  if (appRoot) {
+    appRoot.addEventListener('click', e => {
+      syncInputsFromDom();
+      const target = e.target.closest('button, [data-action], [data-open-room], [data-toggle-date], [data-pick-edit-date], [data-pick-page], [data-slot-toggle], [data-clear-date], [data-select-ai], [data-toggle-vote], [data-nav-sub], [data-toggle-room-alarm], [data-set-unit], [data-fav-friend], [data-del-friend]');
+      if (!target) return;
+
+      const action = target.dataset.action;
+      if (action === 'goLogin') { pmApp.screen = 'login'; pmApp.loginError = ''; pmApp.toast = ''; renderPmApp(); return; }
+      if (action === 'goSignup') { pmApp.screen = 'signup'; pmApp.suError = ''; pmApp.toast = ''; renderPmApp(); return; }
+      if (action === 'goHome') { pmApp.screen = 'home'; pmApp.toast = ''; renderPmApp(); return; }
+      if (action === 'goMyPage') { pmApp.screen = 'mypage'; pmApp.toast = ''; renderPmApp(); return; }
+      if (action === 'goRoomDetail') { pmApp.screen = 'room_detail'; pmApp.toast = ''; renderPmApp(); return; }
+      if (action === 'goEditUnavailable') {
+        const r = getCurrentRoom();
+        pmApp.editTabDate = (r && r.selectedDates[0]) || '12.29(화)';
+        pmApp.editTimePage = 1;
+        pmApp.screen = 'edit_unavailable';
+        renderPmApp();
+        return;
+      }
+      if (action === 'goAiResult') {
+        updateCurrentRoom(r => ({
+          ...r,
+          aiCandidates: r.aiCandidates && r.aiCandidates.length ? r.aiCandidates : buildDefaultAiCandidates(r.selectedDates, r.participants)
+        }));
+        pmApp.aiSelectedIdx = 0;
+        pmApp.screen = 'ai_result';
+        renderPmApp();
+        return;
+      }
+      if (action === 'goCreateRoom') {
+        pmApp.roomTitleInput = '';
+        pmApp.roomDescInput = '';
+        pmApp.selectedDatesList = [];
+        pmApp.screen = 'create_room';
+        renderPmApp();
+        return;
+      }
+      if (action === 'toggleLoginPw') { pmApp.loginPwVisible = !pmApp.loginPwVisible; renderPmApp(); return; }
+      if (action === 'toggleSuPw') { pmApp.suPwVisible = !pmApp.suPwVisible; renderPmApp(); return; }
+      if (action === 'toggleSuPwConfirm') { pmApp.suPwConfirmVisible = !pmApp.suPwConfirmVisible; renderPmApp(); return; }
+
+      if (action === 'checkLogin2Fa') {
+        if (pmApp.loginId === pmApp.adminAccount.id) {
+          showPmToast('해당 계정은 추가 인증코드가 필요 없습니다.');
+        } else {
+          const found = pmApp.registeredAccounts.find(u => u.id === pmApp.loginId);
+          showPmToast(`회원가입 당시의 인증코드: ${found ? found.twoFactorCode : '가입 정보 없음'}`);
+        }
+        return;
+      }
+
+      if (action === 'doLogin') {
+        const id = pmApp.loginId.trim(), pw = pmApp.loginPw.trim(), code = pmApp.login2Fa.trim();
+        if (!id) { pmApp.loginError = '아이디를 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (!pw) { pmApp.loginError = '비밀번호를 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (id === pmApp.adminAccount.id && pw === pmApp.adminAccount.pw) {
+          pmApp.loginError = '';
+          pmApp.loggedInNickname = pmApp.adminAccount.nickname;
+          pmApp.loggedInId = pmApp.adminAccount.id;
+          pmApp.loggedInProfileUrl = pmApp.adminAccount.profileImageUrl;
+          pmApp.screen = 'home';
+          renderPmApp();
+          return;
+        }
+        if (!code) { pmApp.loginError = '인증코드를 입력하지 않았습니다.'; renderPmApp(); return; }
+        const matched = pmApp.registeredAccounts.find(u => u.id === id && u.pw === pw);
+        if (matched) {
+          if (code === matched.twoFactorCode) {
+            pmApp.loginError = '';
+            pmApp.loggedInNickname = matched.nickname;
+            pmApp.loggedInId = matched.id;
+            pmApp.loggedInProfileUrl = matched.profileImageUrl;
+            pmApp.screen = 'home';
+            renderPmApp();
+          } else {
+            pmApp.loginError = '인증코드가 일치하지 않습니다. (가입 시 설정한 인증코드 입력)';
+            renderPmApp();
+          }
+        } else {
+          pmApp.loginError = '회원가입이 되지 않았거나 아이디/비밀번호가 일치하지 않습니다.';
+          renderPmApp();
+        }
+        return;
+      }
+
+      if (action === 'sendSu2Fa') {
+        pmApp.su2Fa = '123456';
+        renderPmApp();
+        showPmToast('인증코드가 발송되었습니다 (코드: 123456)');
+        return;
+      }
+
+      if (action === 'completeSignup') {
+        const n = pmApp.suNick.trim(), i = pmApp.suId.trim(), p = pmApp.suPw.trim(), pc = pmApp.suPwConfirm.trim(), c = pmApp.su2Fa.trim();
+        if (!n) { pmApp.suError = '사용할 닉네임을 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (!i) { pmApp.suError = '아이디를 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (!p) { pmApp.suError = '비밀번호를 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (!pc) { pmApp.suError = '비밀번호 확인을 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (p !== pc) { pmApp.suError = '비밀번호가 일치하지 않습니다.'; renderPmApp(); return; }
+        if (!c) { pmApp.suError = '인증코드를 입력하지 않았습니다.'; renderPmApp(); return; }
+        if (i === pmApp.adminAccount.id || pmApp.registeredAccounts.some(u => u.id === i)) { pmApp.suError = '이미 사용 중인 아이디입니다.'; renderPmApp(); return; }
+        pmApp.registeredAccounts.push({ nickname: n, id: i, pw: p, twoFactorCode: c, profileImageUrl: '' });
+        pmApp.suError = '';
+        pmApp.suNick = ''; pmApp.suId = ''; pmApp.suPw = ''; pmApp.suPwConfirm = ''; pmApp.su2Fa = '';
+        pmApp.screen = 'login';
+        renderPmApp();
+        showPmToast('회원가입이 완료되었습니다.');
+        return;
+      }
+
+      if (action === 'doLogout') {
+        pmApp.loggedInNickname = ''; pmApp.loggedInId = ''; pmApp.loggedInProfileUrl = '';
+        pmApp.loginId = ''; pmApp.loginPw = ''; pmApp.login2Fa = '';
+        pmApp.screen = 'login';
+        renderPmApp();
+        return;
+      }
+
+      if (action === 'calPrev') {
+        if (pmApp.calMonth === 1) { pmApp.calMonth = 12; pmApp.calYear -= 1; } else pmApp.calMonth -= 1;
+        renderPmApp(); return;
+      }
+      if (action === 'calNext') {
+        if (pmApp.calMonth === 12) { pmApp.calMonth = 1; pmApp.calYear += 1; } else pmApp.calMonth += 1;
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.openRoom) {
+        pmApp.currentRoomId = Number(target.dataset.openRoom);
+        pmApp.screen = 'room_detail';
+        pmApp.toast = '';
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.toggleDate) {
+        const dt = target.dataset.toggleDate;
+        const idx = pmApp.selectedDatesList.indexOf(dt);
+        if (idx >= 0) pmApp.selectedDatesList.splice(idx, 1);
+        else pmApp.selectedDatesList.push(dt);
+        renderPmApp(); return;
+      }
+
+      if (action === 'clearDates') { pmApp.selectedDatesList = []; renderPmApp(); return; }
+
+      if (action === 'createRoomSubmit') {
+        const dates = [...pmApp.selectedDatesList];
+        const host = pmApp.loggedInNickname || '참여자';
+        const members = [host];
+        const initialSlots = pmApp.defaultUnavailablePresetEnabled ? buildPresetUnavailableSlots(dates) : [];
+        const newRoom = {
+          id: Date.now(),
+          title: pmApp.roomTitleInput.trim() || '새로운 모임',
+          description: pmApp.roomDescInput.trim() || host,
+          selectedDates: dates,
+          hostName: host,
+          ownerId: pmApp.loggedInId || 'user',
+          participants: members,
+          unavailableSlots: initialSlots,
+          aiCandidates: buildDefaultAiCandidates(dates, members),
+          isConfirmed: false,
+          finalAiTime: ''
+        };
+        pmApp.roomsList.push(newRoom);
+        pmApp.currentRoomId = newRoom.id;
+        pmApp.screen = 'room_detail';
+        renderPmApp(); return;
+      }
+
+      if (action === 'inviteKakao') {
+        updateCurrentRoom(r => ({ ...r, invitedCount: (r.invitedCount || 0) + 1 }));
+        showPmToast('카카오톡 초대 메시지가 준비되었습니다.'); return;
+      }
+
+      if (target.dataset.pickEditDate) { pmApp.editTabDate = target.dataset.pickEditDate; renderPmApp(); return; }
+      if (target.dataset.pickPage) { pmApp.editTimePage = Number(target.dataset.pickPage); renderPmApp(); return; }
+
+      if (target.dataset.clearDate) {
+        const dt = target.dataset.clearDate;
+        updateCurrentRoom(r => ({ ...r, unavailableSlots: r.unavailableSlots.filter(s => s.dateStr !== dt) }));
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.slotToggle) {
+        const [dateStr, hStr, mStr] = target.dataset.slotToggle.split('|');
+        const hour = Number(hStr), startMin = Number(mStr);
+        updateCurrentRoom(r => {
+          if (pmApp.timeUnitMinutes === 60) {
+            const u1 = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === 0);
+            const u2 = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === 30);
+            const filtered = r.unavailableSlots.filter(s => !(s.dateStr === dateStr && s.startHour === hour));
+            const nextSlots = (u1 && u2) ? filtered : [
+              ...filtered,
+              { id: `${dateStr}-${hour}-0-${Date.now()}`, dateStr, startHour: hour, startMin: 0, endHour: hour, endMin: 30, isPreset: false },
+              { id: `${dateStr}-${hour}-30-${Date.now()}`, dateStr, startHour: hour, startMin: 30, endHour: hour + 1, endMin: 0, isPreset: false }
+            ];
+            return { ...r, unavailableSlots: nextSlots };
+          } else {
+            const exists = r.unavailableSlots.some(s => s.dateStr === dateStr && s.startHour === hour && s.startMin === startMin);
+            const nextSlots = exists
+              ? r.unavailableSlots.filter(s => !(s.dateStr === dateStr && s.startHour === hour && s.startMin === startMin))
+              : [...r.unavailableSlots, {
+                  id: `${dateStr}-${hour}-${startMin}-${Date.now()}`,
+                  dateStr,
+                  startHour: hour,
+                  startMin,
+                  endHour: startMin === 30 ? hour + 1 : hour,
+                  endMin: startMin === 30 ? 0 : 30,
+                  isPreset: false
+                }];
+            return { ...r, unavailableSlots: nextSlots };
+          }
+        });
+        renderPmApp(); return;
+      }
+
+      if (action === 'saveUnavailable') {
+        pmApp.screen = 'room_detail';
+        renderPmApp();
+        showPmToast('불가능 시간이 저장되었습니다.');
+        return;
+      }
+
+      if (target.dataset.toggleVote) {
+        const cid = Number(target.dataset.toggleVote);
+        const voter = pmApp.loggedInNickname || '참여자';
+        updateCurrentRoom(r => ({
+          ...r,
+          aiCandidates: r.aiCandidates.map(c => {
+            if (c.id !== cid) return c;
+            const exists = c.voterNames.includes(voter);
+            return { ...c, voterNames: exists ? c.voterNames.filter(v => v !== voter) : [...c.voterNames, voter] };
+          })
+        }));
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.selectAi) { pmApp.aiSelectedIdx = Number(target.dataset.selectAi); renderPmApp(); return; }
+
+      if (action === 'confirmFinalAi') {
+        const room = getCurrentRoom();
+        if (room) {
+          const list = room.aiCandidates && room.aiCandidates.length ? room.aiCandidates : buildDefaultAiCandidates(room.selectedDates, room.participants);
+          const chosen = list[pmApp.aiSelectedIdx] || list[0];
+          updateCurrentRoom(r => ({ ...r, isConfirmed: true, finalAiTime: chosen.timeStr }));
+          pmApp.screen = 'home';
+          renderPmApp();
+          showPmToast(`${chosen.timeStr} 일정이 최종 확정되었습니다.`);
+        }
+        return;
+      }
+
+      if (target.dataset.navSub) { pmApp.screen = target.dataset.navSub; pmApp.toast = ''; renderPmApp(); return; }
+
+      if (action === 'openProfileEdit') {
+        pmApp.draftNick = pmApp.loggedInNickname || '사용자';
+        const typed = (pmApp.draftNick || '').trim();
+        if (typed) {
+          pmApp.loggedInNickname = typed;
+          if (pmApp.loggedInId === pmApp.adminAccount.id) pmApp.adminAccount.nickname = typed;
+          else {
+            const acc = pmApp.registeredAccounts.find(u => u.id === pmApp.loggedInId);
+            if (acc) acc.nickname = typed;
+          }
+        }
+        renderPmApp();
+        showPmToast('프로필 정보가 준비되었습니다.');
+        return;
+      }
+
+      if (target.id === 'pmAllAlarmSwitch') {
+        pmApp.allNotificationsEnabled = !pmApp.allNotificationsEnabled;
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.toggleRoomAlarm) {
+        const rid = Number(target.dataset.toggleRoomAlarm);
+        const cur = pmApp.dateAlarmStates[rid] !== undefined ? pmApp.dateAlarmStates[rid] : true;
+        pmApp.dateAlarmStates[rid] = !cur;
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.setUnit) {
+        pmApp.timeUnitMinutes = Number(target.dataset.setUnit);
+        renderPmApp(); return;
+      }
+
+      if (target.id === 'pmPresetSwitch') {
+        pmApp.defaultUnavailablePresetEnabled = !pmApp.defaultUnavailablePresetEnabled;
+        pmApp.roomsList = pmApp.roomsList.map(r => ({
+          ...r,
+          unavailableSlots: applyPresetToRoomSlots(r.unavailableSlots, r.selectedDates, pmApp.defaultUnavailablePresetEnabled)
+        }));
+        renderPmApp(); return;
+      }
+
+      if (target.id === 'pmAvailModeSwitch') {
+        pmApp.selectAvailableModeEnabled = !pmApp.selectAvailableModeEnabled;
+        renderPmApp(); return;
+      }
+
+      if (target.id === 'pmHomeCalSwitch') {
+        pmApp.showHomeCalendarEnabled = !pmApp.showHomeCalendarEnabled;
+        renderPmApp(); return;
+      }
+
+      if (action === 'addFriend') {
+        const name = pmApp.newFriendInput.trim();
+        if (!name) { showPmToast('친구 이름을 입력해 주세요.'); return; }
+        if (pmApp.friendsList.some(f => f.name === name)) { showPmToast('이미 등록된 친구입니다.'); return; }
+        pmApp.friendsList.push({ id: Date.now() + Math.random(), name, isFavorite: false });
+        pmApp.newFriendInput = '';
+        renderPmApp();
+        showPmToast(`${name} 님을 친구로 추가했습니다.`);
+        return;
+      }
+
+      if (target.dataset.favFriend) {
+        const fid = Number(target.dataset.favFriend);
+        pmApp.friendsList = pmApp.friendsList.map(f => f.id === fid ? { ...f, isFavorite: !f.isFavorite } : f);
+        renderPmApp(); return;
+      }
+
+      if (target.dataset.delFriend) {
+        const fid = Number(target.dataset.delFriend);
+        pmApp.friendsList = pmApp.friendsList.filter(f => f.id !== fid);
+        renderPmApp(); return;
+      }
+    });
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { size(); drawPoke(); drawSlice(); });
+  }
+  size();
+  drawPoke();
+  drawSlice();
+  onScroll();
+})();
 </script>
 </body>
 </html>
