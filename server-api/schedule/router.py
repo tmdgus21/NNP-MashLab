@@ -51,19 +51,22 @@ def list_meetings(account=Depends(require_account), db=Depends(db_session)):
 
     from db_v21.models.room import Room, RoomMember
 
-    rows = db.scalars(
-        select(Room)
-        .join(RoomMember, RoomMember.room_id == Room.id)
-        .where(
-            RoomMember.account_id == account.id,
-            RoomMember.membership_status == "ACTIVE",
-            Room.progress_status != "deleted",
-        )
-        .order_by(Room.created_at.desc())
+    rows = list(
+        db.scalars(
+            select(Room)
+            .join(RoomMember, RoomMember.room_id == Room.id)
+            .where(
+                RoomMember.account_id == account.id,
+                RoomMember.membership_status == "ACTIVE",
+                Room.progress_status != "deleted",
+            )
+            .order_by(Room.created_at.desc())
+        ).unique()
     )
+    service.prepare_read_rooms(db, [room.id for room in rows])
     return {
         "meetings": [
-            service.meeting_view(db, room, account.id) for room in rows
+            service.meeting_view(db, room, account.id, close_due=False) for room in rows
         ]
     }
 
@@ -128,9 +131,10 @@ def get_meeting(
     room = db.get(Room, room_id)
     if room is not None and not service._is_legacy_room(db, room):
         account = account_from_authorization(db, authorization)
-        room = load_room(db, room_id)
+        service.prepare_read_rooms(db, [room_id])
+        room = load_room(db, room_id, for_update=False)
         require_member(db, room, account.id)
-        return service.meeting_view(db, room, account.id)
+        return service.meeting_view(db, room, account.id, close_due=False)
     from workflow import get_meeting as legacy_get
 
     return legacy_get(room_id, authorization, db)
@@ -177,11 +181,12 @@ def get_collection(
     account=Depends(require_account),
     db=Depends(db_session),
 ):
-    room = load_room(db, room_id)
+    room = load_room(db, room_id, for_update=False)
     member = require_member(db, room, account.id)
     if service._is_legacy_room(db, room):
         fail(409, "이전 앱 모임입니다.")
-    return service.collection_view(db, room, member)
+    service.prepare_read_rooms(db, [room.id], voting=False)
+    return service.collection_view(db, room, member, close_due=False)
 
 
 @router.put("/meetings/{room_id}/collections/{collection_id}/response")
@@ -211,9 +216,10 @@ def get_candidates(
     account=Depends(require_account),
     db=Depends(db_session),
 ):
-    room = load_room(db, room_id)
+    room = load_room(db, room_id, for_update=False)
     member = require_member(db, room, account.id)
-    return service.candidates_view(db, room, member_id=member.id)
+    service.prepare_read_rooms(db, [room.id])
+    return service.candidates_view(db, room, member_id=member.id, close_due=False)
 
 
 @router.put("/meetings/{room_id}/votes/me")
@@ -234,9 +240,10 @@ def get_result(
     account=Depends(require_account),
     db=Depends(db_session),
 ):
-    room = load_room(db, room_id)
+    room = load_room(db, room_id, for_update=False)
     require_member(db, room, account.id)
-    return service.result_view(db, room)
+    service.prepare_read_rooms(db, [room.id], collection=False)
+    return service.result_view(db, room, close_due=False)
 
 
 @router.get("/meetings/{room_id}/events")

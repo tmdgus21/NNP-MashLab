@@ -31,10 +31,15 @@ def require_account(authorization: str | None = Header(default=None), db=Depends
 
 
 def load_room(db, room_id: str, *, for_update: bool = True) -> Room:
+    """Load a room. Writes keep the default row lock; reads pass for_update=False.
+
+    no_autoflush stops a dirty identity-map row from issuing UPDATE before FOR UPDATE.
+    """
     q = select(Room).where(Room.id == room_id)
     if for_update:
         q = q.with_for_update()
-    room = db.scalar(q)
+    with db.no_autoflush:
+        room = db.scalar(q)
     if not room or room.progress_status == "deleted" or room.deleted_at is not None:
         fail(404, "모임을 찾을 수 없습니다.")
     return room
