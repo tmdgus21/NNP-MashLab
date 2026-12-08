@@ -27,17 +27,6 @@ _CODES: dict[str, tuple[str, datetime]] = {}
 _LIMIT = 10
 _WINDOW_SECONDS = 600
 _KEY_MIN = 24
-# RFC1918, loopback, IPv6 ULA and link-local. Not ipaddress.is_private:
-# Python 3.14 also marks documentation ranges such as 203.0.113.0/24 private.
-_PROXY_PEERS = (
-    ipaddress.ip_network("10.0.0.0/8"),
-    ipaddress.ip_network("172.16.0.0/12"),
-    ipaddress.ip_network("192.168.0.0/16"),
-    ipaddress.ip_network("127.0.0.0/8"),
-    ipaddress.ip_network("::1/128"),
-    ipaddress.ip_network("fc00::/7"),
-    ipaddress.ip_network("fe80::/10"),
-)
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _NO_STORE = {
     "Cache-Control": "no-store",
@@ -102,7 +91,7 @@ def _from_trusted_proxy(request: Request) -> bool:
             except ValueError:
                 continue
         return any(peer in network for network in networks)
-    return any(peer in network for network in _PROXY_PEERS)
+    return False
 
 
 def _https(request: Request) -> bool:

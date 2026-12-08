@@ -200,7 +200,8 @@ env_vars:
     APP_SESSION_SECRET: 세션 복구·USER OTP HMAC(.env.database, 0600). USER_OTP_SECRET로 대체 가능. 값 커밋 금지. deploy.sh가 길이≥16 검사
     ADMIN_SMTP_*: USER/관리자 OTP 메일(STARTTLS). compose server-api에 전달. 값 커밋 금지. deploy.sh가 HOST/USER/PASSWORD/FROM 존재 검사
     ADMIN_ENABLED: "0 (운영 현재 꺼짐, Q34). 2026-11-16 확인: 이 PC의 로컬 .env에는 1이 있음(값 미변경). 승인 없이 변경·활성화 금지"
-    REVIEW_OTP_ENABLED: "기본 미설정(꺼짐). 1일 때만 /review/otp. 프록시 헤더는 ADMIN_TRUSTED_PROXY_CIDRS의 직전 접속만 신뢰하고, 그 값이 비어 있으면 RFC1918·루프백·IPv6 ULA·링크 로컬만 신뢰한다. 값 커밋 금지"
+    REVIEW_OTP_ENABLED: "기본 미설정(꺼짐). 1일 때만 /review/otp. 값 커밋 금지"
+    ADMIN_TRUSTED_PROXY_CIDRS: "심사용 페이지가 프록시 헤더를 믿는 직전 접속 CIDR. 비어 있으면 헤더를 무시한다. compose 기본값은 Caddy 주소 172.19.0.7/32"
     REVIEW_OTP_EMAILS: "심사용 일반 계정 이메일 2개, 쉼표로 구분. 1개나 3개면 페이지는 꺼짐. 값 커밋 금지"
     REVIEW_OTP_KEY: "브라우저 접근키. 24자 미만이면 페이지는 꺼짐. 값 커밋 금지"
     QWEN_UNIX_SOCKET: /run/conditional-ok/qwen.sock (docker-compose.ai.yml)

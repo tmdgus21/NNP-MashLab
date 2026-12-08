@@ -172,10 +172,24 @@ class ReviewOtpTests(unittest.TestCase):
             self.assertEqual(429, blocked.status_code)
             self.assertNotIn(KEY, blocked.text)
 
-    def test_trusted_proxy_keeps_https_and_separate_rate_limits(self):
+    def test_private_peer_without_cidr_is_not_trusted(self):
         with self._enable(), patch.dict(os.environ, {"ADMIN_TRUSTED_PROXY_CIDRS": ""}):
-            proxy = TestClient(app, base_url="http://testserver", client=("172.19.0.2", 50000))
+            proxy = TestClient(app, base_url="http://testserver", client=("172.19.0.7", 50000))
             try:
+                hidden = proxy.get("/review/otp", headers={"X-Forwarded-Proto": "https"})
+                self.assertEqual(404, hidden.status_code)
+            finally:
+                proxy.close()
+
+    def test_trusted_proxy_keeps_https_and_separate_rate_limits(self):
+        with self._enable(), patch.dict(os.environ, {"ADMIN_TRUSTED_PROXY_CIDRS": "172.19.0.7/32"}):
+            proxy = TestClient(app, base_url="http://testserver", client=("172.19.0.7", 50000))
+            neighbor = TestClient(app, base_url="http://testserver", client=("172.19.0.2", 50000))
+            try:
+                self.assertEqual(
+                    404,
+                    neighbor.get("/review/otp", headers={"X-Forwarded-Proto": "https"}).status_code,
+                )
                 opened = proxy.get("/review/otp", headers={"X-Forwarded-Proto": "https"})
                 self.assertEqual(200, opened.status_code, opened.text)
                 self.assertEqual(
@@ -202,6 +216,7 @@ class ReviewOtpTests(unittest.TestCase):
                 )
             finally:
                 proxy.close()
+                neighbor.close()
             with patch.dict(os.environ, {"ADMIN_TRUSTED_PROXY_CIDRS": "10.0.0.0/8"}):
                 outside = TestClient(
                     app, base_url="http://testserver", client=("172.19.0.2", 50000)

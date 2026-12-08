@@ -81,7 +81,7 @@ server-api/
 | `DELETE /v1/auth/me` | 계정 하드 삭제 `{password}`. Bearer 본인만. 멤버십 익명화(`탈퇴한 사용자`+LEFT+`account_id` NULL), 세션·챌린지·계정 PII 삭제. 모임·타인 유지. 비활성화(DISABLED) 아님 | 로그인 | 심사 | 마이페이지 |
 | `GET /join?code=` · `/.well-known/assetlinks.json` | Potato Meet `/join` HTML + `assetlinks` 예시(debug SHA). 운영 assetlinks·릴리스 SHA는 별도 배포 | – | R3 | 초대 |
 | `GET /privacy` | 개인정보처리방침. 처리자·보호책임자는 송승현, 문의 `0121007@naver.com`, 서버 리전 대한민국 서울 | – | R1 | 가입·웹 하단 |
-| `GET` · `POST /review/otp` | 심사용 로그인 인증번호. `REVIEW_OTP_ENABLED=1`이고 일반 계정 2개·접근키가 있을 때만. 기본 404. `X-Forwarded-Proto`와 `X-Admin-Client-IP`는 `ADMIN_TRUSTED_PROXY_CIDRS`에 있는 직전 접속만 신뢰한다. 그 목록이 비어 있으면 RFC1918·루프백·IPv6 ULA·링크 로컬 직전 접속만 신뢰하고, 그 밖 헤더는 무시한다. 일반 인증 정책은 그대로 | – | 심사 | 검증 참고사항 |
+| `GET` · `POST /review/otp` | 심사용 로그인 인증번호. `REVIEW_OTP_ENABLED=1`이고 일반 계정 2개·접근키가 있을 때만. 기본 404. `X-Forwarded-Proto`와 `X-Admin-Client-IP`는 `ADMIN_TRUSTED_PROXY_CIDRS`에 있는 직전 접속만 신뢰한다. 목록이 비어 있으면 헤더를 무시한다. 운영 기본값은 Caddy 컨테이너 주소 `172.19.0.7/32`이다. 일반 인증 정책은 그대로 | – | 심사 | 검증 참고사항 |
 
 ## 부하 테스트 (Q36) — JMeter
 - 모임 인원 상한 `MAX_MEMBERS`는 **부하 테스트 결과로 정하는 설정값**(환경 변수). 결정 전에는 코드에 숫자를 박지 않는다
