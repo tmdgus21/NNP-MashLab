@@ -14,6 +14,7 @@ router = APIRouter()
 
 _APK_PATH = Path(os.getenv("APK_PATH", "/releases/app-release.apk"))
 _ASSETLINKS_PATH = Path(os.getenv("ASSETLINKS_PATH", "/releases/assetlinks.json"))
+_PRIVACY_PAGE = Path(__file__).resolve().parent / "landing" / "privacy.html"
 _INVITE_HOST = "oranganman.site"
 _APK_DOWNLOAD_URL = f"https://{_INVITE_HOST}/downloads/potato-meet.apk"
 _POTATO_MEET_PACKAGE = "com.potatomeet.app"
@@ -80,6 +81,20 @@ code{{display:block;font-size:32px;letter-spacing:4px;margin:16px 0;color:#e6510
 <a href="{open_href}">앱에서 초대 열기</a>
 {apk_block}
 </html>""",
+        headers={
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/privacy")
+def privacy_policy():
+    if not _PRIVACY_PAGE.is_file():
+        raise HTTPException(404, "개인정보처리방침이 아직 준비되지 않았습니다.")
+    return FileResponse(
+        _PRIVACY_PAGE,
+        media_type="text/html; charset=utf-8",
         headers={
             "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
             "X-Content-Type-Options": "nosniff",

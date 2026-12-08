@@ -36,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.potatomeet.app.ui.face.PrivacyLinks
 import com.potatomeet.app.ui.face.components.TopLogoHeader
 
 @Composable
@@ -57,6 +59,7 @@ fun MyPageScreen(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var newNicknameInput by remember { mutableStateOf(nickname) }
     var deletePasswordInput by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -162,6 +165,18 @@ fun MyPageScreen(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFC62828),
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = { PrivacyLinks.open(context) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "개인정보처리방침",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFE65100),
                 )
             }
         }

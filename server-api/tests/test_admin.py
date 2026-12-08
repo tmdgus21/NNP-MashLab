@@ -9,7 +9,7 @@ from database import initialize, session, now, Room
 import database as database_module
 database_module._engine = None
 from main import app
-from admin.models import Account, OTP, AdminSession, CycleArchive, RateBucket
+from admin.models import Account, OTP, AdminSession, CycleArchive, RateBucket, Audit
 from admin import security as sec
 from admin.lifecycle import expire, ensure
 
@@ -176,6 +176,73 @@ class AdminTests(unittest.TestCase):
   self.login()
   with session() as db,db.begin():db.get(RateBucket,sec.digest('account:'+self.email)).count=20
   self.assertEqual(self.login().status_code,429)
+ def test_statutory_audit_keeps_signature_retention_and_other_rows(self):
+  self.auth()
+  self.assertEqual(self.client.get('/admin-api/accounts',headers=self.admin_headers).status_code,200)
+  listed=self.client.get('/admin-api/audit',headers=self.admin_headers)
+  self.assertEqual(listed.status_code,200,listed.text)
+  items=listed.json()['items']
+  access=[item for item in items if item['reason']=='개인정보 조회: 관리자 계정 목록']
+  self.assertEqual(len(access),1)
+  self.assertEqual(access[0]['integrity'],'ok')
+  self.assertEqual(access[0]['sourceIp'],'testclient')
+  self.assertNotIn('[[audit-v1]]',access[0]['reason'])
+  login_rows=[item for item in items if item['action']=='login.success']
+  self.assertEqual(login_rows[0]['integrity'],'ok')
+  self.assertEqual(login_rows[0]['sourceIp'],'testclient')
+  with session() as db,db.begin():
+   row=db.get(Audit,access[0]['id'])
+   row.reason=row.reason.replace('관리자 계정 목록','바뀐 목록')
+   old_access=sec.log(db,self.account_id,'privacy.access','old','개인정보 조회: 모임 목록',source_ip='198.51.100.2',target_type='room')
+   old_access.occurred_at=now()-timedelta(days=367)
+   young_access=sec.log(db,self.account_id,'privacy.access','young','개인정보 조회: 모임 목록',source_ip='198.51.100.3',target_type='room')
+   old_permission=sec.log(db,'server-operator','account.create',self.account_id,'운영자 계정 부여')
+   old_permission.occurred_at=now()-timedelta(days=1100)
+   young_permission=sec.log(db,self.account_id,'account.role',self.account_id,'역할 변경',source_ip='198.51.100.4')
+   old_other=sec.log(db,self.account_id,'room.disable','room-kept','모임 중지')
+   old_other.occurred_at=now()-timedelta(days=2000)
+   kept={young_access.id,young_permission.id,old_other.id,login_rows[0]['id']}
+   dropped={old_access.id,old_permission.id}
+  result=sec.purge_expired_statutory_audit_logs()
+  self.assertGreaterEqual(result['access'],1)
+  self.assertGreaterEqual(result['permission'],1)
+  with session() as db:
+   for item_id in dropped: self.assertIsNone(db.get(Audit,item_id))
+   for item_id in kept: self.assertIsNotNone(db.get(Audit,item_id))
+  again=self.client.get('/admin-api/audit',headers=self.admin_headers)
+  tampered=[item for item in again.json()['items'] if item['id']==access[0]['id']]
+  self.assertEqual(tampered[0]['integrity'],'mismatch')
+  self.assertEqual(tampered[0]['reason'],'개인정보 조회: 바뀐 목록')
+ def test_missing_signature_is_distinct_from_legacy(self):
+  self.assertEqual(sec.ACCESS_KEEP.days,366)
+  self.assertEqual(sec.PERMISSION_KEEP.days,366*3)
+  self.auth()
+  with session() as db,db.begin():
+   first=sec.log(db,self.account_id,'privacy.access','first','개인정보 조회: 모임 목록',source_ip='198.51.100.8',target_type='room')
+   second=sec.log(db,self.account_id,'privacy.access','second','개인정보 조회: 모임 목록',source_ip='198.51.100.9',target_type='room')
+   first.reason='개인정보 조회: 모임 목록'
+   early=Audit(admin_account_id=self.account_id,action_type='room.note',target_type='room',target_id='early',reason='서명 이전 기록',occurred_at=now()-timedelta(days=3))
+   db.add(early);db.flush()
+   ids=(first.id,second.id,early.id)
+  listed=self.client.get('/admin-api/audit',headers=self.admin_headers)
+  self.assertEqual(listed.status_code,200,listed.text)
+  found={item['id']:item for item in listed.json()['items']}
+  self.assertEqual(found[ids[0]]['integrity'],'missing')
+  self.assertEqual(found[ids[1]]['integrity'],'ok')
+  self.assertEqual(found[ids[2]]['integrity'],'legacy')
+ def test_cli_create_records_execution_channel(self):
+  from admin.cli import main
+  email='cli-'+secrets.token_hex(4)+'@example.test'
+  with patch('sys.argv',['admin-cli','create',email,'--role','VIEWER','--reason','심사 계정 준비']),patch('admin.cli.getpass.getpass',side_effect=['long-test-password','long-test-password']):
+   main()
+  self.auth()
+  listed=self.client.get('/admin-api/audit',headers=self.admin_headers)
+  self.assertEqual(listed.status_code,200,listed.text)
+  rows=[item for item in listed.json()['items'] if item['action']=='account.create' and item['reason'].endswith('실행=CLI')]
+  self.assertEqual(len(rows),1,listed.text)
+  self.assertEqual(rows[0]['sourceIp'],'cli')
+  self.assertEqual(rows[0]['integrity'],'ok')
+  self.assertNotIn('long-test-password',listed.text)
  def test_smtp_failure_never_returns_otp_or_session(self):
   with patch('admin.security.send_otp',side_effect=RuntimeError('secret SMTP password')):
    response=self.login();self.assertEqual(response.status_code,503);self.assertNotIn('secret',response.text)

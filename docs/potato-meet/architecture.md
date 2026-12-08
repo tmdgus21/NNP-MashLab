@@ -18,8 +18,8 @@ https://oranganman.site ── Caddy ── server-api:8000 (FastAPI, Docker)
 ## 서버 (`server-api/`)
 ```
 server-api/
-├── main.py                       # schedule_router 등록. 역할 배정 라우터는 마운트하지 않음
-├── user_auth.py                  # /v1/auth register·login(+OTP verify/resend)·me·logout, account_from_authorization()
+├── main.py                       # schedule_router 등록. 약 1분마다 인증 기록과 법정 감사 기록을 정리. 역할 배정 라우터는 마운트하지 않음
+├── user_auth.py                  # /v1/auth register·login(+OTP verify/resend)·me·logout. 약 1분마다 1시간 지난 OTP, 사용·만료된 재설정 토큰, 폐기·만료 세션을 삭제. 1시간 이내 발송 횟수와 60초 재발송은 유지
 ├── mail_otp.py                   # 공통 SMTP OTP 발송 (admin·user 공유, 원문 미로그)
 ├── database.py                   # 재사용: session(), engine
 ├── db_v21/models/schedule.py     # 신규 테이블 (data-model.md)
@@ -40,6 +40,7 @@ server-api/
 - **환경 차이 보고(2026-11-16)**: 하네스 문서·`docker-compose.yml` 기본값·`.env.admin.example`은 `0`이지만, 이 작업 PC의 로컬 `.env`에는 `ADMIN_ENABLED=1`이 있다(값은 변경하지 않았다). 로컬 `.env`가 운영으로 배포·복사되지 않는지 확인하고, **승인 없이 이 값을 바꾸거나 켜지 않는다.** 테스트·`deploy.sh`는 `ADMIN_ENABLED=0`을 강제 지정한다
 - 관리자 회차 로직(`admin/lifecycle.py`)은 기존 앱 데이터(`meeting_settings.dates`, `proposals`)를 기준으로 한다 → **Potato Meet 데이터(`rooms.ends_at`, `schedule_results`)와 일관되게 고치고, 명칭을 Potato Meet로 바꾸는 작업**이 필요하다. 관리자 기능을 다시 켜기 전에 반드시 끝낸다(승인 대상)
 - 명칭 변경 범위: 사용자에게 보이는 문구·문서·초대 페이지·APK 이름. 운영 리소스 이름(`conditional-ok-*` systemd 유닛, `/run/conditional-ok` 소켓 경로, `/downloads/conditional-ok.apk`)은 운영 영향이 있어 **별도 승인·배포 계획**으로 진행
+- 법정 감사 보관은 기존 `admin_audit_logs`만 쓴다. 로그인 성공과 개인정보 조회(`privacy.access`)는 366일, 계정 생성·역할 변경·동결·동결 해제(`account.create`·`role`·`freeze`·`unfreeze`)는 1098일이 지난 행만 약 1분마다 삭제한다. 그 밖의 감사 행과 이용자 API 출력은 이 정리로 지우지 않는다. 행에는 접속 주소와 HMAC이 붙고, 조회 응답 `integrity`는 `ok`·`mismatch`·`missing`·`legacy`이다. CLI 계정 생성·동결 해제는 `sourceIp=cli`와 사유 `실행=CLI`로 남는다
 
 재사용할 기존 패턴
 - 세션 확인: `user_auth.account_from_authorization(db, authorization)`
@@ -79,6 +80,8 @@ server-api/
 | `GET` · `PUT /v1/notification-settings` | 알림 on/off `{start, remind, extend}` | 로그인 | R9 | P9 |
 | `DELETE /v1/auth/me` | 계정 하드 삭제 `{password}`. Bearer 본인만. 멤버십 익명화(`탈퇴한 사용자`+LEFT+`account_id` NULL), 세션·챌린지·계정 PII 삭제. 모임·타인 유지. 비활성화(DISABLED) 아님 | 로그인 | 심사 | 마이페이지 |
 | `GET /join?code=` · `/.well-known/assetlinks.json` | Potato Meet `/join` HTML + `assetlinks` 예시(debug SHA). 운영 assetlinks·릴리스 SHA는 별도 배포 | – | R3 | 초대 |
+| `GET /privacy` | 개인정보처리방침. 처리자·보호책임자는 송승현, 문의 `0121007@naver.com`, 서버 리전 대한민국 서울 | – | R1 | 가입·웹 하단 |
+| `GET` · `POST /review/otp` | 심사용 로그인 인증번호. `REVIEW_OTP_ENABLED=1`이고 일반 계정 2개·접근키가 있을 때만. 기본 404. `X-Forwarded-Proto`와 `X-Admin-Client-IP`는 `ADMIN_TRUSTED_PROXY_CIDRS`에 있는 직전 접속만 신뢰한다. 목록이 비어 있으면 헤더를 무시한다. 운영 기본값은 Caddy 컨테이너 주소 `172.19.0.7/32`이다. 일반 인증 정책은 그대로 | – | 심사 | 검증 참고사항 |
 
 ## 부하 테스트 (Q36) — JMeter
 - 모임 인원 상한 `MAX_MEMBERS`는 **부하 테스트 결과로 정하는 설정값**(환경 변수). 결정 전에는 코드에 숫자를 박지 않는다

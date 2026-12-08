@@ -12,7 +12,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, update
+from sqlalchemy import delete, or_, select, update
 
 from database import session
 from mail_otp import reserve_delivery_slot, send_otp_email
@@ -185,6 +185,44 @@ def _challenge_response(row: UserAuthChallenge) -> dict:
     }
 
 
+def purge_expired_auth_records() -> dict[str, int]:
+    """Drop auth rows that can no longer succeed or count toward send limits.
+
+    The 10-sends-per-hour limit counts challenge rows from the last hour, and an
+    expired code can still be resent during that hour. Those rows stay.
+    Used or expired reset tokens, and revoked or expired sessions, are removed.
+    Live sessions and unused reset tokens inside their 10-minute window stay.
+    """
+    moment = now()
+    challenge_cutoff = moment - timedelta(hours=1)
+    with session() as db:
+        challenges = db.execute(
+            delete(UserAuthChallenge).where(UserAuthChallenge.sent_at < challenge_cutoff)
+        ).rowcount
+        resets = db.execute(
+            delete(PasswordResetToken).where(
+                or_(
+                    PasswordResetToken.used_at.is_not(None),
+                    PasswordResetToken.expires_at <= moment,
+                )
+            )
+        ).rowcount
+        dropped_sessions = db.execute(
+            delete(AccountSession).where(
+                or_(
+                    AccountSession.revoked_at.is_not(None),
+                    AccountSession.expires_at <= moment,
+                )
+            )
+        ).rowcount
+        db.commit()
+    return {
+        "challenges": challenges or 0,
+        "reset_tokens": resets or 0,
+        "sessions": dropped_sessions or 0,
+    }
+
+
 def _rate_limit_sends(db, email: str, purpose: str) -> None:
     cutoff = now() - timedelta(hours=1)
     recent = list(
@@ -274,6 +312,10 @@ def _issue_challenge(
         except Exception:
             fail(503, "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.")
         code_digest = otp_mac(challenge, code)
+        if purpose == "LOGIN" and account is not None and account.account_type == "USER":
+            from review_otp import note_login_code
+
+            note_login_code(email, code)
     else:
         # No message is sent. The SMTP login still runs outside sqlite tests so the
         # response time is not a reliable signal that the address is unregistered.

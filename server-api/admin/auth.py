@@ -114,7 +114,7 @@ def verify(body: Verify, request: Request, db=Depends(db_session)):
         expires=now() + timedelta(hours=8),
     )
     db.add(row)
-    sec.log(db, account.id, 'login.success', account.id)
+    sec.log(db, account.id, 'login.success', account.id, source_ip=sec.client_ip(request))
     response = JSONResponse({'email':account.email,'role':account.role,'csrf':row.csrf,'expiresAt':row.expires.isoformat()})
     response.set_cookie(sec.COOKIE, token, secure=True, httponly=True, samesite='strict', path='/')
     response.delete_cookie(sec.PREAUTH, secure=True, httponly=True, samesite='strict', path='/')
