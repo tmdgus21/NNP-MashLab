@@ -9,10 +9,11 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy.exc import IntegrityError, OperationalError
 from database import initialize
 from public_routes import router as public_router
-from user_auth import router as user_auth_router
+from review_otp import router as review_otp_router
+from user_auth import purge_expired_auth_records, router as user_auth_router
 from admin.auth import router as admin_auth_router
 from admin.routes import router as admin_router
-from admin.security import enabled as admin_enabled
+from admin.security import enabled as admin_enabled, purge_expired_statutory_audit_logs
 from admin.lifecycle import sweep as admin_sweep
 from schedule import router as schedule_router
 from schedule import service as schedule_service
@@ -42,6 +43,18 @@ async def lifespan(app):
                 logging.getLogger(__name__).error(
                     "Schedule sweep failed; retrying next interval", exc_info=True
                 )
+            try:
+                await asyncio.to_thread(purge_expired_auth_records)
+            except Exception:
+                logging.getLogger(__name__).error(
+                    "Auth record purge failed; retrying next interval", exc_info=True
+                )
+            try:
+                await asyncio.to_thread(purge_expired_statutory_audit_logs)
+            except Exception:
+                logging.getLogger(__name__).error(
+                    "Statutory audit purge failed; retrying next interval", exc_info=True
+                )
 
     # Potato Meet grace / 24h input / voting deadlines — always on
     try:
@@ -49,6 +62,18 @@ async def lifespan(app):
     except Exception:
         logging.getLogger(__name__).warning(
             "Initial schedule sweep skipped", exc_info=True
+        )
+    try:
+        await asyncio.to_thread(purge_expired_auth_records)
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "Initial auth record purge skipped", exc_info=True
+        )
+    try:
+        await asyncio.to_thread(purge_expired_statutory_audit_logs)
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "Initial statutory audit purge skipped", exc_info=True
         )
     tasks.append(asyncio.create_task(schedule_sweep_worker()))
 
@@ -85,6 +110,7 @@ Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 app.include_router(schedule_router)
 app.include_router(user_auth_router)
 app.include_router(public_router)
+app.include_router(review_otp_router)
 app.include_router(admin_auth_router)
 app.include_router(admin_router)
 

@@ -34,6 +34,6 @@ def main():
         else:
             if not account or account.account_type!='ADMIN': parser.error('Account does not exist')
             account.frozen=False;account.revision+=1;revoke(db,account.id)
-        log(db,'server-operator','account.'+args.command,account.id,args.reason)
+        log(db,'server-operator','account.'+args.command,account.id,args.reason+' 실행=CLI',source_ip='cli')
     print('Administrator updated; no password or OTP printed.')
 if __name__=='__main__': main()

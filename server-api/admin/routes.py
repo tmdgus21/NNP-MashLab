@@ -7,7 +7,7 @@ from database import Room, Member, Submission, Proposal, ConsentRow, RoomEvent
 from models import RoomControl
 from .auth import db_session, Input
 from .models import Account, Audit, CycleArchive
-from .security import authenticate, error, log, revoke
+from .security import authenticate, audit_context, client_ip, error, inspect_audit, log, revoke
 from .lifecycle import ensure, extend, expire
 
 router = APIRouter(prefix='/admin-api', tags=['Super Admin'])
@@ -69,7 +69,16 @@ def rooms(
     size: int = 20,
     db=Depends(db_session),
 ):
-    authenticate(db, request)
+    actor, _ = authenticate(db, request)
+    log(
+        db,
+        actor.id,
+        "privacy.access",
+        "list",
+        "개인정보 조회: 모임 목록",
+        source_ip=client_ip(request),
+        target_type="room",
+    )
     if len(q) > 100 or page < 1 or not 1 <= size <= 100:
         error(422, '검색 범위를 확인하세요.')
     fields = {
@@ -136,10 +145,19 @@ def rooms(
 
 @router.get('/rooms/{room_id}')
 def detail(room_id: str, request: Request, db=Depends(db_session)):
-    authenticate(db, request)
+    actor, _ = authenticate(db, request)
     room = db.get(Room, room_id)
     if not room:
         error(404, '모임이 없습니다.')
+    log(
+        db,
+        actor.id,
+        "privacy.access",
+        room.id,
+        "개인정보 조회: 모임 상세",
+        source_ip=client_ip(request),
+        target_type="room",
+    )
     from workflow import meeting_view
 
     view = meeting_view(db, room)
@@ -180,6 +198,7 @@ def detail(room_id: str, request: Request, db=Depends(db_session)):
         {'cycle': (a.payload or {}).get('cycle'), 'snapshot': (a.payload or {}).get('snapshot')}
         for a in archives
     ]
+    ctx = audit_context(db)
     return {
         **room_row(db, room),
         'meeting': view,
@@ -187,7 +206,7 @@ def detail(room_id: str, request: Request, db=Depends(db_session)):
         'proposals': proposals,
         'cycles': cycles,
         'actions': [
-            audit_row(a)
+            audit_row(a, ctx)
             for a in db.scalars(
                 select(Audit).where(Audit.target_id == room_id).order_by(Audit.occurred_at.desc()).limit(100)
             )
@@ -269,13 +288,17 @@ def action(
     return {'room': room_row(db, room)}
 
 
-def audit_row(a):
+def audit_row(a, ctx=None):
+    floor, claimed = ctx or (None, None)
+    viewed = inspect_audit(a, floor, claimed)
     return {
         'id': a.id,
         'actor': a.admin_account_id or '',
         'action': a.action_type,
         'target': a.target_id,
-        'reason': a.reason or '',
+        'reason': viewed['human'],
+        'sourceIp': viewed['source_ip'] or '',
+        'integrity': viewed['integrity'],
         'data': {},
         'createdAt': a.occurred_at.isoformat(),
     }
@@ -283,12 +306,22 @@ def audit_row(a):
 
 @router.get('/audit')
 def audit(request: Request, page: int = 1, db=Depends(db_session)):
-    authenticate(db, request, super_only=True)
+    actor, _ = authenticate(db, request, super_only=True)
+    log(
+        db,
+        actor.id,
+        "privacy.access",
+        "list",
+        "개인정보 조회: 감사 기록",
+        source_ip=client_ip(request),
+        target_type="audit",
+    )
     if page < 1:
         error(422, '페이지를 확인하세요.')
+    ctx = audit_context(db)
     return {
         'items': [
-            audit_row(a)
+            audit_row(a, ctx)
             for a in db.scalars(select(Audit).order_by(Audit.occurred_at.desc(), Audit.id).offset((page - 1) * 30).limit(30))
         ],
         'total': db.scalar(select(func.count()).select_from(Audit)),
@@ -297,7 +330,16 @@ def audit(request: Request, page: int = 1, db=Depends(db_session)):
 
 @router.get('/accounts')
 def accounts(request: Request, db=Depends(db_session)):
-    authenticate(db, request, super_only=True)
+    actor, _ = authenticate(db, request, super_only=True)
+    log(
+        db,
+        actor.id,
+        "privacy.access",
+        "list",
+        "개인정보 조회: 관리자 계정 목록",
+        source_ip=client_ip(request),
+        target_type="account",
+    )
     return {
         'items': [
             {
@@ -346,5 +388,6 @@ def change_account(account_id: str, body: AccountAction, request: Request, db=De
         target.id,
         body.reason,
         {'before': before, 'after': {'role': target.role, 'frozen': target.frozen}},
+        source_ip=client_ip(request),
     )
     return {'ok': True}

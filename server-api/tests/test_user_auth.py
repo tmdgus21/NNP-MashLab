@@ -36,7 +36,11 @@ from db_v21.models.schedule import (
     ScheduleVoteBallot,
 )
 from fastapi import FastAPI
-from user_auth import ANONYMIZED_MEMBER_NICKNAME, router as auth_router
+from user_auth import (
+    ANONYMIZED_MEMBER_NICKNAME,
+    purge_expired_auth_records,
+    router as auth_router,
+)
 
 
 def _app() -> FastAPI:
@@ -1095,6 +1099,147 @@ class UserAuthTests(unittest.TestCase):
             file_engine.dispose()
             database_module._engine = None
             Path(path).unlink(missing_ok=True)
+
+
+    def test_purge_drops_spent_rows_and_keeps_limits(self):
+        started = self.client.post(
+            "/v1/auth/register",
+            json={"email": self.email, "password": self.password},
+        )
+        challenge = started.json()["challenge"]
+        stale_email = f"stale-{secrets.token_hex(4)}@example.test"
+        with session() as db, db.begin():
+            row = db.scalar(
+                select(UserAuthChallenge).where(UserAuthChallenge.challenge == challenge)
+            )
+            row.sent_at = now() - timedelta(minutes=10)
+            row.expires_at = now() - timedelta(seconds=1)
+            sent = now() - timedelta(hours=2)
+            db.add(
+                UserAuthChallenge(
+                    email=stale_email,
+                    purpose="REGISTER",
+                    challenge=secrets.token_urlsafe(32),
+                    code_digest="a" * 64,
+                    password_hash=None,
+                    expires_at=sent + timedelta(minutes=5),
+                    sent_at=sent,
+                    used_at=None,
+                    attempt_count=0,
+                    max_attempts=5,
+                )
+            )
+        self.assertGreaterEqual(purge_expired_auth_records()["challenges"], 1)
+        with session() as db:
+            self.assertIsNotNone(
+                db.scalar(
+                    select(UserAuthChallenge).where(UserAuthChallenge.challenge == challenge)
+                )
+            )
+            self.assertIsNone(
+                db.scalar(
+                    select(UserAuthChallenge).where(UserAuthChallenge.email == stale_email)
+                )
+            )
+        resent = self.client.post(
+            "/v1/auth/register/resend",
+            json={"challenge": challenge},
+        )
+        self.assertEqual(200, resent.status_code, resent.text)
+
+        limited = f"limit-{secrets.token_hex(4)}@example.test"
+        with session() as db, db.begin():
+            for _ in range(10):
+                sent = now() - timedelta(minutes=5)
+                db.add(
+                    UserAuthChallenge(
+                        email=limited,
+                        purpose="REGISTER",
+                        challenge=secrets.token_urlsafe(32),
+                        code_digest="b" * 64,
+                        password_hash=None,
+                        expires_at=sent + timedelta(minutes=5),
+                        sent_at=sent,
+                        used_at=now(),
+                        attempt_count=0,
+                        max_attempts=5,
+                    )
+                )
+        purge_expired_auth_records()
+        blocked = self.client.post(
+            "/v1/auth/register",
+            json={"email": limited, "password": self.password},
+        )
+        self.assertEqual(429, blocked.status_code, blocked.text)
+
+        self.email = f"purge-{secrets.token_hex(4)}@example.test"
+        created = self._register_verified()
+        first = {"Authorization": "Bearer " + created["token"]}
+        again = self.client.post(
+            "/v1/auth/login",
+            json={"email": self.email, "password": self.password},
+        )
+        second_token = self.client.post(
+            "/v1/auth/login/verify",
+            json={"challenge": again.json()["challenge"], "code": self.codes[-1]},
+        ).json()["token"]
+        second = {"Authorization": "Bearer " + second_token}
+        self.assertEqual(200, self.client.post("/v1/auth/logout", headers=first).status_code)
+        with session() as db, db.begin():
+            db.add(
+                AccountSession(
+                    account_id=db.scalar(
+                        select(AccountSession.account_id).where(
+                            AccountSession.token_hash.is_not(None)
+                        )
+                    ),
+                    token_hash="c" * 64,
+                    expires_at=now() - timedelta(minutes=1),
+                    revoked_at=None,
+                )
+            )
+        _, reset_token = self._reset_to_token()
+        with session() as db, db.begin():
+            expired = db.scalar(select(PasswordResetToken).limit(1))
+            db.add(
+                PasswordResetToken(
+                    account_id=expired.account_id,
+                    token_hash="d" * 64,
+                    created_at=now() - timedelta(minutes=20),
+                    expires_at=now() - timedelta(minutes=1),
+                )
+            )
+        purge_expired_auth_records()
+        self.assertEqual(401, self.client.get("/v1/auth/me", headers=first).status_code)
+        self.assertEqual(200, self.client.get("/v1/auth/me", headers=second).status_code)
+        with session() as db:
+            self.assertIsNone(
+                db.scalar(select(AccountSession).where(AccountSession.token_hash == "c" * 64))
+            )
+            self.assertIsNone(
+                db.scalar(
+                    select(PasswordResetToken).where(PasswordResetToken.token_hash == "d" * 64)
+                )
+            )
+            self.assertIsNotNone(
+                db.scalar(
+                    select(PasswordResetToken).where(
+                        PasswordResetToken.token_hash != "d" * 64,
+                        PasswordResetToken.used_at.is_(None),
+                    )
+                )
+            )
+        confirmed = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "replacement-password"},
+        )
+        self.assertEqual(200, confirmed.status_code, confirmed.text)
+        purge_expired_auth_records()
+        reused = self.client.post(
+            "/v1/auth/password-reset/confirm",
+            json={"resetToken": reset_token, "password": "another-password-ok"},
+        )
+        self.assertEqual(401, reused.status_code, reused.text)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.potatomeet.app.ui.face.PrivacyLinks
 
 @Composable
 fun SignUpScreen(
@@ -50,7 +54,9 @@ fun SignUpScreen(
     var authCode by remember { mutableStateOf("") }
     var pwVisible by remember { mutableStateOf(false) }
     var pwConfirmVisible by remember { mutableStateOf(false) }
+    var privacyAgreed by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     val fieldColors =
         OutlinedTextFieldDefaults.colors(
@@ -146,6 +152,36 @@ fun SignUpScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = privacyAgreed,
+                onCheckedChange = {
+                    privacyAgreed = it
+                    errorMessage = ""
+                },
+                enabled = !isLoading,
+                colors = CheckboxDefaults.colors(checkedColor = Color(0xFFFF9800)),
+            )
+            Text(
+                text = "개인정보처리방침에 동의합니다.",
+                fontSize = 13.sp,
+                color = Color(0xFF333333),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { PrivacyLinks.open(context) }, enabled = !isLoading) {
+                Text(
+                    text = "보기",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFE65100),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -156,6 +192,7 @@ fun SignUpScreen(
                         pw.isBlank() -> errorMessage = "비밀번호를 입력하지 않았습니다."
                         pwConfirm.isBlank() -> errorMessage = "비밀번호 확인을 입력하지 않았습니다."
                         pw != pwConfirm -> errorMessage = "비밀번호가 일치하지 않습니다."
+                        !privacyAgreed -> errorMessage = "개인정보처리방침에 동의해 주세요."
                         else -> {
                             errorMessage = ""
                             if (otpPending) onResendOtp() else onRequestOtp(id, pw, pwConfirm)
@@ -213,6 +250,7 @@ fun SignUpScreen(
                 when {
                     !otpPending -> errorMessage = "먼저 인증코드를 받아 주세요."
                     authCode.isBlank() -> errorMessage = "인증코드를 입력하지 않았습니다."
+                    !privacyAgreed -> errorMessage = "개인정보처리방침에 동의해 주세요."
                     else -> {
                         errorMessage = ""
                         onVerifyOtp(authCode)
