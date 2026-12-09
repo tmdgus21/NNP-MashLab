@@ -19,12 +19,22 @@ from main import app
 
 EMAILS = "review-a@example.test,review-b@example.test"
 KEY = "review-access-key-24chars"
+# Keep the suite off unless a test turns the page on. Deploy containers may
+# inherit REVIEW_OTP_* from the host .env.database.
+_ISOLATED_ENV = {
+    "DATABASE_URL": "sqlite://",
+    "ADMIN_ENABLED": "0",
+    "REVIEW_OTP_ENABLED": "0",
+    "REVIEW_OTP_EMAILS": "",
+    "REVIEW_OTP_KEY": "",
+    "ADMIN_TRUSTED_PROXY_CIDRS": "",
+}
 
 
 class ReviewOtpTests(unittest.TestCase):
     def setUp(self):
-        os.environ["DATABASE_URL"] = "sqlite://"
-        os.environ["ADMIN_ENABLED"] = "0"
+        self.env = patch.dict(os.environ, _ISOLATED_ENV, clear=False)
+        self.env.start()
         previous = database_module._engine
         database_module._engine = None
         if previous is not None:
@@ -47,6 +57,7 @@ class ReviewOtpTests(unittest.TestCase):
         database_module._engine = None
         if previous is not None:
             previous.dispose()
+        self.env.stop()
 
     def _enable(self, emails=EMAILS, key=KEY):
         return patch.dict(
